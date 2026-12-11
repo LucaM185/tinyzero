@@ -205,7 +205,7 @@ class MetricsAndEvalCallback(TrainerCallback):
 
         stats = self.reward_tracker.last_batch_stats
         row = {
-            "step": int(state.global_step),
+            "step": int(state.global_step) + int(self.cfg.step_offset),
             "elapsed_s": elapsed,
             "mean_reward": stats.get("mean_reward", logs.get("reward", 0.0)),
             "correct_pct": stats.get("correct_pct", 0.0),
@@ -258,6 +258,7 @@ class MetricsAndEvalCallback(TrainerCallback):
 
     def on_step_end(self, args, state, control, model=None, **kwargs):
         step = int(state.global_step)
+        global_step = step + int(self.cfg.step_offset)
         elapsed_now = time.perf_counter() - self.start_time
         if (
             self.cfg.max_wall_time_seconds is not None
@@ -300,7 +301,7 @@ class MetricsAndEvalCallback(TrainerCallback):
             unwrapped.train()
 
         row: dict[str, Any] = {
-            "step": step,
+            "step": global_step,
             "elapsed_s": round(time.perf_counter() - self.start_time, 2),
             "overall_greedy_accuracy": eval_res["overall_greedy_accuracy"],
             "overall_greedy_valid_expr_rate": eval_res["overall_greedy_valid_expr_rate"],
@@ -320,12 +321,13 @@ class MetricsAndEvalCallback(TrainerCallback):
             }
             for d_str, d_metrics in eval_res["by_difficulty"].items():
                 wb_eval[f"eval/acc_d{d_str}"] = d_metrics["greedy_accuracy"]
-            self._wandb.log(wb_eval, step=step)
+            self._wandb.log(wb_eval, step=global_step)
         print(
-            f"[eval@step {step}] greedy_acc={eval_res['overall_greedy_accuracy']:.2%} "
+            f"[eval@step {global_step}] greedy_acc={eval_res['overall_greedy_accuracy']:.2%} "
             f"valid_expr={eval_res['overall_greedy_valid_expr_rate']:.2%}",
             flush=True,
         )
+        return control
 
 
 def _snapshot_lora_params(model) -> dict[str, torch.Tensor]:
@@ -399,12 +401,16 @@ def run_training(
     if resolved.wandb_project and _is_main_process():
         try:
             import wandb
-            run = wandb.init(
-                project=resolved.wandb_project,
-                name=resolved.wandb_run_name,
-                config=resolved.to_dict(),
-                reinit="finish_previous",
-            )
+            wb_kwargs: dict[str, Any] = {
+                "project": resolved.wandb_project,
+                "name": resolved.wandb_run_name,
+                "config": resolved.to_dict(),
+                "reinit": "finish_previous",
+            }
+            if resolved.wandb_run_id:
+                wb_kwargs["id"] = resolved.wandb_run_id
+                wb_kwargs["resume"] = "allow"
+            run = wandb.init(**wb_kwargs)
             wandb_mod = wandb
             wandb_run_url = getattr(run, "url", None)
             print(f"[train] W&B live dashboard: {wandb_run_url}", flush=True)
@@ -434,14 +440,20 @@ def run_training(
     if resolved.gradient_checkpointing:
         model.config.use_cache = False
 
-    peft_config = LoraConfig(
-        r=resolved.lora_rank,
-        lora_alpha=resolved.lora_alpha,
-        lora_dropout=resolved.lora_dropout,
-        target_modules=list(resolved.lora_target_modules),
-        bias="none",
-        task_type="CAUSAL_LM",
-    )
+    if resolved.init_lora_path:
+        from peft import PeftModel
+        print(f"[train] Loading initial LoRA weights from {resolved.init_lora_path}", flush=True)
+        model = PeftModel.from_pretrained(model, str(resolved.init_lora_path), is_trainable=True)
+        peft_config = None
+    else:
+        peft_config = LoraConfig(
+            r=resolved.lora_rank,
+            lora_alpha=resolved.lora_alpha,
+            lora_dropout=resolved.lora_dropout,
+            target_modules=list(resolved.lora_target_modules),
+            bias="none",
+            task_type="CAUSAL_LM",
+        )
 
     train_ds = to_hf_dataset(train_examples)
     grpo_args = build_grpo_config(resolved, out_dir)
@@ -548,6 +560,9 @@ def main() -> None:
     parser.add_argument("--verify-param-update", action="store_true")
     parser.add_argument("--wandb-project", type=str, default=None)
     parser.add_argument("--wandb-run-name", type=str, default=None)
+    parser.add_argument("--wandb-run-id", type=str, default=None)
+    parser.add_argument("--init-lora-path", type=str, default=None)
+    parser.add_argument("--step-offset", type=int, default=0)
     parser.add_argument("--max-wall-time-seconds", type=int, default=None)
     parser.add_argument("--train-file", type=str, default=None)
     parser.add_argument("--eval-file", type=str, default=None)
@@ -569,8 +584,11 @@ def main() -> None:
         gradient_accumulation_steps=args.grad_accum,
         seed=args.seed,
         output_dir=args.output_dir,
+        init_lora_path=args.init_lora_path,
+        step_offset=args.step_offset,
         wandb_project=args.wandb_project,
         wandb_run_name=args.wandb_run_name,
+        wandb_run_id=args.wandb_run_id,
         max_wall_time_seconds=args.max_wall_time_seconds,
     )
 

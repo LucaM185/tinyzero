@@ -98,8 +98,11 @@ class ExperimentConfig:
     # Paths & optional live logging
     output_dir: str = "results"
     checkpoint_dir: str = "results/checkpoints"
+    init_lora_path: str | None = None
+    step_offset: int = 0
     wandb_project: str | None = None
     wandb_run_name: str | None = None
+    wandb_run_id: str | None = None
     max_wall_time_seconds: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
