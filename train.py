@@ -28,7 +28,7 @@ from dataset import (
     to_hf_dataset,
 )
 from evaluate import evaluate_model
-from rewards import score_completion
+from rewards import has_think_block, score_completion
 
 
 def _is_main_process() -> bool:
@@ -102,12 +102,16 @@ def _append_jsonl_and_csv(row: dict[str, Any], jsonl_path: Path, csv_path: Path)
 class RewardStatsTracker:
     """Stateful reward function wrapper that tracks detailed per-batch RL diagnostics."""
 
-    def __init__(self, tokenizer, reward_config, num_generations: int):
+    def __init__(self, tokenizer, reward_config, num_generations: int, max_completion_length: int = 384):
         self.tokenizer = tokenizer
         self.reward_config = reward_config
         self.num_generations = max(1, num_generations)
+        self.max_completion_length = max_completion_length
         self.total_generated_tokens = 0
         self.last_batch_stats: dict[str, float] = {}
+        self.last_rewards: list[float] = []
+        self.last_tok_lens: list[int] = []
+        self.last_difficulties: list[int] = []
         self._last_call_time = time.perf_counter()
 
     def __call__(
@@ -124,7 +128,11 @@ class RewardStatsTracker:
         rewards: list[float] = []
         valid_count = 0
         correct_count = 0
+        think_count = 0
+        truncated_count = 0
         tok_lens: list[int] = []
+        difficulties: list[int] = []
+        diff_correct: dict[int, list[int]] = {}
 
         for comp, nums, tgt in zip(completions, numbers, target):
             if isinstance(comp, list):
@@ -135,11 +143,20 @@ class RewardStatsTracker:
             rewards.append(res.reward)
             valid_count += int(res.is_valid_expr and res.uses_exact_numbers)
             correct_count += int(res.is_correct)
+            think_count += int(has_think_block(text))
             n_toks = len(self.tokenizer.encode(text, add_special_tokens=False))
             tok_lens.append(n_toks)
+            if n_toks >= self.max_completion_length - 2:
+                truncated_count += 1
+            d = len(nums)
+            difficulties.append(d)
+            diff_correct.setdefault(d, []).append(int(res.is_correct))
 
         batch_tokens = sum(tok_lens)
         self.total_generated_tokens += batch_tokens
+        self.last_rewards = list(rewards)
+        self.last_tok_lens = list(tok_lens)
+        self.last_difficulties = list(difficulties)
 
         # Group-level zero-variance reward rate (key diagnostic for GRPO advantage collapse)
         zero_var_groups = 0
@@ -150,15 +167,26 @@ class RewardStatsTracker:
                 zero_var_groups += 1
 
         n = max(len(rewards), 1)
+        sorted_lens = sorted(tok_lens) if tok_lens else [0]
+        p50 = sorted_lens[len(sorted_lens) // 2]
+        p90 = sorted_lens[min(len(sorted_lens) - 1, int(0.9 * len(sorted_lens)))]
         self.last_batch_stats = {
             "mean_reward": round(sum(rewards) / n, 4),
             "correct_pct": round(100.0 * correct_count / n, 2),
             "valid_expr_pct": round(100.0 * valid_count / n, 2),
+            "has_think_pct": round(100.0 * think_count / n, 2),
+            "truncated_pct": round(100.0 * truncated_count / n, 2),
             "zero_var_group_pct": round(100.0 * zero_var_groups / num_groups, 2),
             "avg_completion_tokens": round(batch_tokens / n, 2),
+            "p50_tokens": float(p50),
+            "p90_tokens": float(p90),
+            "max_tokens": float(sorted_lens[-1]),
+            "mean_difficulty": round(sum(difficulties) / n, 2),
             "total_generated_tokens": self.total_generated_tokens,
             "gen_tokens_per_sec": round(batch_tokens / dt, 2),
         }
+        for d, vals in diff_correct.items():
+            self.last_batch_stats[f"train_acc_d{d}"] = round(100.0 * sum(vals) / len(vals), 2)
         return rewards
 
     @property
@@ -215,8 +243,14 @@ class MetricsAndEvalCallback(TrainerCallback):
             "mean_reward": stats.get("mean_reward", logs.get("reward", 0.0)),
             "correct_pct": stats.get("correct_pct", 0.0),
             "valid_expr_pct": stats.get("valid_expr_pct", 0.0),
+            "has_think_pct": stats.get("has_think_pct", 0.0),
+            "truncated_pct": stats.get("truncated_pct", 0.0),
             "zero_var_group_pct": stats.get("zero_var_group_pct", 0.0),
             "avg_completion_tokens": stats.get("avg_completion_tokens", logs.get("completion_length", 0.0)),
+            "p50_tokens": stats.get("p50_tokens", 0.0),
+            "p90_tokens": stats.get("p90_tokens", 0.0),
+            "max_tokens": stats.get("max_tokens", 0.0),
+            "mean_difficulty": stats.get("mean_difficulty", 0.0),
             "total_generated_tokens": stats.get("total_generated_tokens", 0) * world_size,
             "gen_tokens_per_sec": round(stats.get("gen_tokens_per_sec", 0.0) * world_size, 2),
             "sec_per_step": step_sec,
@@ -236,34 +270,45 @@ class MetricsAndEvalCallback(TrainerCallback):
         }
         _append_jsonl_and_csv(row, self.train_jsonl, self.train_csv)
         if self._wandb is not None:
-            self._wandb.log(
-                {
-                    "train/mean_reward": row["mean_reward"],
-                    "train/correct_pct": row["correct_pct"],
-                    "train/valid_expr_pct": row["valid_expr_pct"],
-                    "train/zero_var_group_pct": row["zero_var_group_pct"],
-                    "train/avg_completion_tokens": row["avg_completion_tokens"],
-                    "train/total_generated_tokens": row["total_generated_tokens"],
-                    "train/gen_tokens_per_sec": row["gen_tokens_per_sec"],
-                    "perf/sec_per_step": row["sec_per_step"],
-                    "perf/steps_per_min": row["steps_per_min"],
-                    "train/policy_loss": row["policy_loss"],
-                    "train/kl_divergence": row["kl_divergence"],
-                    "train/grad_norm": row["grad_norm"],
-                    "train/learning_rate": row["learning_rate"],
-                    "gpu/util_pct": row["gpu_util_pct"],
-                    "gpu/vram_used_gb": row["gpu_mem_used_gb"],
-                    "gpu/vram_total_gb": row["gpu_mem_total_gb"],
-                    "gpu/vram_util_pct": row["gpu_mem_util_pct"],
-                    "gpu/torch_allocated_gb": row["gpu_mem_allocated_gb"],
-                    "gpu/torch_reserved_gb": row["gpu_mem_reserved_gb"],
-                    "gpu/torch_peak_gb": row["gpu_mem_peak_gb"],
-                    "gpu/temp_c": row["gpu_temp_c"],
-                    "sys/elapsed_min": round(row["elapsed_s"] / 60.0, 3),
-                    **{f"gpu/{k}": v for k, v in gpu.items() if k.startswith("gpu0_") or k.startswith("gpu1_")},
-                },
-                step=row["step"],
-            )
+            wb_payload: dict[str, Any] = {
+                "train/mean_reward": row["mean_reward"],
+                "train/correct_pct": row["correct_pct"],
+                "train/valid_expr_pct": row["valid_expr_pct"],
+                "train/has_think_pct": row["has_think_pct"],
+                "train/truncated_pct": row["truncated_pct"],
+                "train/zero_var_group_pct": row["zero_var_group_pct"],
+                "train/avg_completion_tokens": row["avg_completion_tokens"],
+                "train/p50_tokens": row["p50_tokens"],
+                "train/p90_tokens": row["p90_tokens"],
+                "train/max_tokens": row["max_tokens"],
+                "train/mean_difficulty": row["mean_difficulty"],
+                "train/total_generated_tokens": row["total_generated_tokens"],
+                "train/gen_tokens_per_sec": row["gen_tokens_per_sec"],
+                "perf/sec_per_step": row["sec_per_step"],
+                "perf/steps_per_min": row["steps_per_min"],
+                "train/policy_loss": row["policy_loss"],
+                "train/kl_divergence": row["kl_divergence"],
+                "train/grad_norm": row["grad_norm"],
+                "train/learning_rate": row["learning_rate"],
+                "gpu/util_pct": row["gpu_util_pct"],
+                "gpu/vram_used_gb": row["gpu_mem_used_gb"],
+                "gpu/vram_total_gb": row["gpu_mem_total_gb"],
+                "gpu/vram_util_pct": row["gpu_mem_util_pct"],
+                "gpu/torch_allocated_gb": row["gpu_mem_allocated_gb"],
+                "gpu/torch_reserved_gb": row["gpu_mem_reserved_gb"],
+                "gpu/torch_peak_gb": row["gpu_mem_peak_gb"],
+                "gpu/temp_c": row["gpu_temp_c"],
+                "sys/elapsed_min": round(row["elapsed_s"] / 60.0, 3),
+                **{f"gpu/{k}": v for k, v in gpu.items() if k.startswith("gpu0_") or k.startswith("gpu1_")},
+                **{f"train/{k}": v for k, v in stats.items() if k.startswith("train_acc_d")},
+            }
+            if self.reward_tracker.last_tok_lens:
+                wb_payload["dist/completion_tokens"] = self._wandb.Histogram(self.reward_tracker.last_tok_lens)
+            if self.reward_tracker.last_rewards:
+                wb_payload["dist/rewards"] = self._wandb.Histogram(self.reward_tracker.last_rewards)
+            if self.reward_tracker.last_difficulties:
+                wb_payload["dist/difficulty"] = self._wandb.Histogram(self.reward_tracker.last_difficulties)
+            self._wandb.log(wb_payload, step=row["step"])
 
     def on_step_end(self, args, state, control, model=None, **kwargs):
         step = int(state.global_step)
@@ -387,7 +432,9 @@ def build_grpo_config(cfg: ExperimentConfig, output_dir: Path) -> GRPOConfig:
     }
     if cfg.generation_batch_size is not None and "generation_batch_size" in sig_params:
         raw["generation_batch_size"] = cfg.generation_batch_size
-    if cfg.use_liger_loss and "use_liger_loss" in sig_params:
+    if cfg.use_liger_loss and "use_liger_kernel" in sig_params:
+        raw["use_liger_kernel"] = True
+    elif cfg.use_liger_loss and "use_liger_loss" in sig_params:
         raw["use_liger_loss"] = True
     filtered = {k: v for k, v in raw.items() if k in sig_params}
     return GRPOConfig(**filtered)
@@ -477,6 +524,7 @@ def run_training(
         tokenizer=tokenizer,
         reward_config=resolved.reward,
         num_generations=resolved.num_generations,
+        max_completion_length=resolved.max_completion_length,
     )
     callback = MetricsAndEvalCallback(
         cfg=resolved,
