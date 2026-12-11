@@ -242,6 +242,18 @@ class MetricsAndEvalCallback(TrainerCallback):
 
     def on_step_end(self, args, state, control, model=None, **kwargs):
         step = int(state.global_step)
+        elapsed_now = time.perf_counter() - self.start_time
+        if (
+            self.cfg.max_wall_time_seconds is not None
+            and elapsed_now >= self.cfg.max_wall_time_seconds
+        ):
+            print(
+                f"[train] Reached graceful wall-time limit ({elapsed_now:.1f}s >= "
+                f"{self.cfg.max_wall_time_seconds}s) at step {step}. Stopping training cleanly.",
+                flush=True,
+            )
+            control.should_training_stop = True
+
         if (
             model is None
             or not self.eval_examples
@@ -250,7 +262,7 @@ class MetricsAndEvalCallback(TrainerCallback):
             or step % self.cfg.eval_interval != 0
             or step == self._last_eval_step
         ):
-            return
+            return control
 
         self._last_eval_step = step
         was_training = model.training
@@ -514,6 +526,7 @@ def main() -> None:
     parser.add_argument("--verify-param-update", action="store_true")
     parser.add_argument("--wandb-project", type=str, default=None)
     parser.add_argument("--wandb-run-name", type=str, default=None)
+    parser.add_argument("--max-wall-time-seconds", type=int, default=None)
     args = parser.parse_args()
 
     cfg = ExperimentConfig(
@@ -534,6 +547,7 @@ def main() -> None:
         output_dir=args.output_dir,
         wandb_project=args.wandb_project,
         wandb_run_name=args.wandb_run_name,
+        max_wall_time_seconds=args.max_wall_time_seconds,
     )
 
     train_ex, eval_ex = generate_train_eval_splits(

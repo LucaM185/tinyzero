@@ -100,6 +100,7 @@ class ExperimentConfig:
     checkpoint_dir: str = "results/checkpoints"
     wandb_project: str | None = None
     wandb_run_name: str | None = None
+    max_wall_time_seconds: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
