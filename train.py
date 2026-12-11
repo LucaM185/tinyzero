@@ -137,6 +137,14 @@ class MetricsAndEvalCallback(TrainerCallback):
         self.eval_csv = output_dir / "eval_metrics.csv"
         self.start_time = time.perf_counter()
         self._last_eval_step = -1
+        self._wandb = None
+        if cfg.wandb_project:
+            try:
+                import wandb
+                if wandb.run is not None:
+                    self._wandb = wandb
+            except ImportError:
+                pass
 
     def on_log(self, args, state, control, logs=None, **kwargs):
         if not logs or state.global_step <= 0:
@@ -162,6 +170,24 @@ class MetricsAndEvalCallback(TrainerCallback):
             "gpu_mem_reserved_gb": gpu_resv,
         }
         _append_jsonl_and_csv(row, self.train_jsonl, self.train_csv)
+        if self._wandb is not None:
+            self._wandb.log(
+                {
+                    "train/mean_reward": row["mean_reward"],
+                    "train/correct_pct": row["correct_pct"],
+                    "train/valid_expr_pct": row["valid_expr_pct"],
+                    "train/zero_var_group_pct": row["zero_var_group_pct"],
+                    "train/avg_completion_tokens": row["avg_completion_tokens"],
+                    "train/total_generated_tokens": row["total_generated_tokens"],
+                    "train/gen_tokens_per_sec": row["gen_tokens_per_sec"],
+                    "train/policy_loss": row["policy_loss"],
+                    "train/kl_divergence": row["kl_divergence"],
+                    "sys/gpu_mem_allocated_gb": row["gpu_mem_allocated_gb"],
+                    "sys/gpu_mem_reserved_gb": row["gpu_mem_reserved_gb"],
+                    "sys/elapsed_min": round(row["elapsed_s"] / 60.0, 3),
+                },
+                step=row["step"],
+            )
 
     def on_step_end(self, args, state, control, model=None, **kwargs):
         step = int(state.global_step)
@@ -203,6 +229,17 @@ class MetricsAndEvalCallback(TrainerCallback):
         for d_str, d_metrics in eval_res["by_difficulty"].items():
             row[f"acc_d{d_str}"] = d_metrics["greedy_accuracy"]
         _append_jsonl_and_csv(row, self.eval_jsonl, self.eval_csv)
+        if self._wandb is not None:
+            wb_eval = {
+                "eval/overall_greedy_accuracy": row["overall_greedy_accuracy"],
+                "eval/overall_greedy_valid_expr_rate": row["overall_greedy_valid_expr_rate"],
+                "eval/avg_greedy_tokens": row["avg_greedy_tokens"],
+                "eval/greedy_tokens_per_sec": row["greedy_tokens_per_sec"],
+                "sys/elapsed_min": round(row["elapsed_s"] / 60.0, 3),
+            }
+            for d_str, d_metrics in eval_res["by_difficulty"].items():
+                wb_eval[f"eval/acc_d{d_str}"] = d_metrics["greedy_accuracy"]
+            self._wandb.log(wb_eval, step=step)
         print(
             f"[eval@step {step}] greedy_acc={eval_res['overall_greedy_accuracy']:.2%} "
             f"valid_expr={eval_res['overall_greedy_valid_expr_rate']:.2%}",
@@ -273,6 +310,23 @@ def run_training(
     out_dir = Path(resolved.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     resolved.save(out_dir / "config.json")
+
+    wandb_run_url = None
+    wandb_mod = None
+    if resolved.wandb_project:
+        try:
+            import wandb
+            run = wandb.init(
+                project=resolved.wandb_project,
+                name=resolved.wandb_run_name,
+                config=resolved.to_dict(),
+                reinit="finish_previous",
+            )
+            wandb_mod = wandb
+            wandb_run_url = getattr(run, "url", None)
+            print(f"[train] W&B live dashboard: {wandb_run_url}", flush=True)
+        except Exception as exc:
+            print(f"[train] W&B disabled ({type(exc).__name__}: {exc})", flush=True)
 
     dtype = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}.get(
         resolved.precision, torch.float16
@@ -368,7 +422,10 @@ def run_training(
         "final_lora_dir": str(final_lora_dir),
         "param_l2_delta": round(param_delta, 8) if param_delta is not None else None,
         "params_changed": bool(param_delta is not None and param_delta > 0.0) if param_delta is not None else None,
+        "wandb_url": wandb_run_url,
     }
+    if wandb_mod is not None:
+        wandb_mod.finish()
     (out_dir / "train_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"[train] Done in {elapsed}s | summary: {json.dumps(summary)}", flush=True)
     return summary
@@ -393,6 +450,8 @@ def main() -> None:
     parser.add_argument("--output-dir", type=str, default="results")
     parser.add_argument("--resume", type=str, default=None, help="Checkpoint path or 'auto'")
     parser.add_argument("--verify-param-update", action="store_true")
+    parser.add_argument("--wandb-project", type=str, default=None)
+    parser.add_argument("--wandb-run-name", type=str, default=None)
     args = parser.parse_args()
 
     cfg = ExperimentConfig(
@@ -411,6 +470,8 @@ def main() -> None:
         gradient_accumulation_steps=args.grad_accum,
         seed=args.seed,
         output_dir=args.output_dir,
+        wandb_project=args.wandb_project,
+        wandb_run_name=args.wandb_run_name,
     )
 
     train_ex, eval_ex = generate_train_eval_splits(

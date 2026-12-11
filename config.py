@@ -95,9 +95,11 @@ class ExperimentConfig:
     # Reward
     reward: RewardConfig = field(default_factory=RewardConfig)
 
-    # Paths
+    # Paths & optional live logging
     output_dir: str = "results"
     checkpoint_dir: str = "results/checkpoints"
+    wandb_project: str | None = None
+    wandb_run_name: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
