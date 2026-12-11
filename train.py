@@ -376,6 +376,8 @@ def build_grpo_config(cfg: ExperimentConfig, output_dir: Path) -> GRPOConfig:
         "remove_unused_columns": False,
         "ddp_find_unused_parameters": False,
     }
+    if cfg.generation_batch_size is not None and "generation_batch_size" in sig_params:
+        raw["generation_batch_size"] = cfg.generation_batch_size
     filtered = {k: v for k, v in raw.items() if k in sig_params}
     return GRPOConfig(**filtered)
 
@@ -390,6 +392,8 @@ def run_training(
     """Run GRPO training with LoRA and return summary diagnostics."""
     resolved, caps = resolve_runtime_settings(cfg)
     set_seed(resolved.seed)
+    if torch.cuda.is_available():
+        torch.backends.cudnn.benchmark = True
 
     out_dir = Path(resolved.output_dir)
     if _is_main_process():
@@ -489,6 +493,8 @@ def run_training(
         trainer_kwargs["tokenizer"] = tokenizer
 
     trainer = GRPOTrainer(**trainer_kwargs)
+    if hasattr(trainer, "generation_config") and trainer.generation_config is not None:
+        trainer.generation_config.use_cache = True
 
     total_params = sum(p.numel() for p in trainer.model.parameters())
     trainable_params = sum(p.numel() for p in trainer.model.parameters() if p.requires_grad)
@@ -557,6 +563,7 @@ def main() -> None:
     parser.add_argument("--lora-rank", type=int, default=16)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--grad-accum", type=int, default=None)
+    parser.add_argument("--generation-batch-size", type=int, default=None)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output-dir", type=str, default="results")
     parser.add_argument("--resume", type=str, default=None, help="Checkpoint path or 'auto'")
@@ -585,6 +592,7 @@ def main() -> None:
         lora_rank=args.lora_rank,
         per_device_train_batch_size=args.batch_size,
         gradient_accumulation_steps=args.grad_accum,
+        generation_batch_size=args.generation_batch_size,
         seed=args.seed,
         output_dir=args.output_dir,
         init_lora_path=args.init_lora_path,

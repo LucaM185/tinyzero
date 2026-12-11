@@ -75,6 +75,7 @@ class ExperimentConfig:
     # Batching & memory (None -> auto-configured from GPU)
     per_device_train_batch_size: int | None = None
     gradient_accumulation_steps: int | None = None
+    generation_batch_size: int | None = None
     eval_batch_size: int | None = None
     gradient_checkpointing: bool = True
     precision: str = "auto"  # "auto", "bf16", "fp16", "fp32"
