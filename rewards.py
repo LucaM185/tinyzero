@@ -54,11 +54,12 @@ def extract_answer(text: str) -> str | None:
 
 
 def extract_think_text(text: str) -> str | None:
-    """Extract reasoning text inside <think>...</think> or before </think>.
+    """Extract reasoning text before <answer> (handling </think> or stripped special tokens).
 
-    Because the base-model prompt already ends with '<think>\\n', a valid
-    reasoning completion may emit '<reasoning>\\n</think>\\n<answer>...</answer>'
-    without repeating the opening '<think>' tag.
+    Note: In Qwen3 tokenizers, <think> and </think> are special tokens that
+    `skip_special_tokens=True` strips during decoding. Therefore, if explicit
+    </think> is absent, we extract the non-empty reasoning text preceding the
+    first <answer> tag.
     """
     m = _THINK_RE.search(text)
     if m:
@@ -68,13 +69,17 @@ def extract_think_text(text: str) -> str | None:
     if end_idx > 0:
         content = text[:end_idx].replace("<think>", "").strip()
         return content if content else None
+    ans_idx = text.lower().find("<answer>")
+    if ans_idx > 0:
+        content = text[:ans_idx].replace("<think>", "").replace("</think>", "").strip()
+        return content if content else None
     return None
 
 
 def has_think_block(text: str) -> bool:
-    """Return True if non-empty reasoning closed by </think> is present."""
+    """Return True if meaningful reasoning text (>= 20 chars) precedes <answer>."""
     think = extract_think_text(text)
-    return think is not None and len(think) >= 10
+    return think is not None and len(think) >= 20
 
 
 def safe_eval_expression(expr: str) -> ParseResult:

@@ -112,11 +112,11 @@ class TestScoreCompletion(unittest.TestCase):
         rc = RewardConfig(correct=2.0, valid_wrong_target=0.25, invalid=-0.5, require_think_tags=True)
         self.assertEqual(score_completion("<answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc).reward, -0.5)
         self.assertEqual(
-            score_completion("7 - 3 = 4, 4 * 10 = 40</think><answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc).reward,
+            score_completion("7 - 3 = 4, and 4 * 10 = 40.\n<answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc).reward,
             2.0,
         )
         self.assertEqual(
-            score_completion("<think>try adding them all</think><answer>3 + 7 + 10</answer>", [3, 7, 10], 40, rc).reward,
+            score_completion("<think>try adding them all together</think><answer>3 + 7 + 10</answer>", [3, 7, 10], 40, rc).reward,
             0.25,
         )
 
