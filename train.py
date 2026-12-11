@@ -6,6 +6,7 @@ import argparse
 import csv
 import inspect
 import json
+import os
 import random
 import statistics
 import subprocess
@@ -22,11 +23,16 @@ from config import ExperimentConfig, resolve_runtime_settings
 from dataset import (
     CountdownExample,
     generate_train_eval_splits,
+    load_jsonl,
     save_jsonl,
     to_hf_dataset,
 )
 from evaluate import evaluate_model
 from rewards import score_completion
+
+
+def _is_main_process() -> bool:
+    return int(os.environ.get("RANK", os.environ.get("LOCAL_RANK", "0"))) == 0
 
 
 def set_seed(seed: int) -> None:
@@ -37,7 +43,7 @@ def set_seed(seed: int) -> None:
 
 
 def _query_gpu_stats() -> dict[str, float]:
-    """Query live GPU utilization, VRAM usage, and temperature via nvidia-smi + PyTorch."""
+    """Query live GPU utilization, VRAM usage, and temperature across all visible GPUs."""
     stats: dict[str, float] = {
         "gpu_mem_allocated_gb": round(torch.cuda.memory_allocated() / (1024**3), 3) if torch.cuda.is_available() else 0.0,
         "gpu_mem_reserved_gb": round(torch.cuda.memory_reserved() / (1024**3), 3) if torch.cuda.is_available() else 0.0,
@@ -51,7 +57,7 @@ def _query_gpu_stats() -> dict[str, float]:
     if not torch.cuda.is_available():
         return stats
     try:
-        out = subprocess.check_output(
+        lines = subprocess.check_output(
             [
                 "nvidia-smi",
                 "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
@@ -59,13 +65,22 @@ def _query_gpu_stats() -> dict[str, float]:
             ],
             text=True,
             timeout=2,
-        ).strip().splitlines()[0]
-        util, mem_used_mib, mem_tot_mib, temp = [float(x.strip()) for x in out.split(",")]
-        stats["gpu_util_pct"] = round(util, 1)
-        stats["gpu_mem_used_gb"] = round(mem_used_mib / 1024.0, 3)
-        stats["gpu_mem_total_gb"] = round(mem_tot_mib / 1024.0, 3)
-        stats["gpu_mem_util_pct"] = round(100.0 * mem_used_mib / max(mem_tot_mib, 1.0), 1)
-        stats["gpu_temp_c"] = round(temp, 1)
+        ).strip().splitlines()
+        utils, used_list, tot_list, temps = [], [], [], []
+        for idx, line in enumerate(lines):
+            util, mem_used_mib, mem_tot_mib, temp = [float(x.strip()) for x in line.split(",")]
+            utils.append(util)
+            used_list.append(mem_used_mib)
+            tot_list.append(mem_tot_mib)
+            temps.append(temp)
+            stats[f"gpu{idx}_util_pct"] = round(util, 1)
+            stats[f"gpu{idx}_mem_used_gb"] = round(mem_used_mib / 1024.0, 3)
+        if utils:
+            stats["gpu_util_pct"] = round(sum(utils) / len(utils), 1)
+            stats["gpu_mem_used_gb"] = round(sum(used_list) / 1024.0, 3)
+            stats["gpu_mem_total_gb"] = round(sum(tot_list) / 1024.0, 3)
+            stats["gpu_mem_util_pct"] = round(100.0 * sum(used_list) / max(sum(tot_list), 1.0), 1)
+            stats["gpu_temp_c"] = round(max(temps), 1)
     except Exception:
         pass
     return stats
@@ -183,7 +198,7 @@ class MetricsAndEvalCallback(TrainerCallback):
                 pass
 
     def on_log(self, args, state, control, logs=None, **kwargs):
-        if not logs or state.global_step <= 0:
+        if not state.is_world_process_zero or not logs or state.global_step <= 0:
             return
         elapsed = round(time.perf_counter() - self.start_time, 2)
         gpu = _query_gpu_stats()
@@ -236,6 +251,7 @@ class MetricsAndEvalCallback(TrainerCallback):
                     "gpu/torch_peak_gb": row["gpu_mem_peak_gb"],
                     "gpu/temp_c": row["gpu_temp_c"],
                     "sys/elapsed_min": round(row["elapsed_s"] / 60.0, 3),
+                    **{f"gpu/{k}": v for k, v in gpu.items() if k.startswith("gpu0_") or k.startswith("gpu1_")},
                 },
                 step=row["step"],
             )
@@ -255,7 +271,8 @@ class MetricsAndEvalCallback(TrainerCallback):
             control.should_training_stop = True
 
         if (
-            model is None
+            not state.is_world_process_zero
+            or model is None
             or not self.eval_examples
             or self.cfg.eval_interval <= 0
             or step <= 0
@@ -265,10 +282,11 @@ class MetricsAndEvalCallback(TrainerCallback):
             return control
 
         self._last_eval_step = step
-        was_training = model.training
-        model.eval()
+        unwrapped = model.module if hasattr(model, "module") else model
+        was_training = unwrapped.training
+        unwrapped.eval()
         eval_res = evaluate_model(
-            model=model,
+            model=unwrapped,
             tokenizer=self.tokenizer,
             examples=self.eval_examples,
             reward_config=self.cfg.reward,
@@ -279,7 +297,7 @@ class MetricsAndEvalCallback(TrainerCallback):
             max_samples_to_save=4,
         )
         if was_training:
-            model.train()
+            unwrapped.train()
 
         row: dict[str, Any] = {
             "step": step,
@@ -354,6 +372,7 @@ def build_grpo_config(cfg: ExperimentConfig, output_dir: Path) -> GRPOConfig:
         "seed": cfg.seed,
         "report_to": "none",
         "remove_unused_columns": False,
+        "ddp_find_unused_parameters": False,
     }
     filtered = {k: v for k, v in raw.items() if k in sig_params}
     return GRPOConfig(**filtered)
@@ -371,12 +390,13 @@ def run_training(
     set_seed(resolved.seed)
 
     out_dir = Path(resolved.output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    resolved.save(out_dir / "config.json")
+    if _is_main_process():
+        out_dir.mkdir(parents=True, exist_ok=True)
+        resolved.save(out_dir / "config.json")
 
     wandb_run_url = None
     wandb_mod = None
-    if resolved.wandb_project:
+    if resolved.wandb_project and _is_main_process():
         try:
             import wandb
             run = wandb.init(
@@ -482,9 +502,10 @@ def run_training(
     elapsed = round(time.perf_counter() - t0, 2)
 
     final_lora_dir = out_dir / "checkpoints" / "final_lora"
-    final_lora_dir.parent.mkdir(parents=True, exist_ok=True)
-    trainer.save_model(str(final_lora_dir))
-    tokenizer.save_pretrained(str(final_lora_dir))
+    if _is_main_process():
+        final_lora_dir.parent.mkdir(parents=True, exist_ok=True)
+        trainer.save_model(str(final_lora_dir))
+        tokenizer.save_pretrained(str(final_lora_dir))
 
     param_delta = _compute_param_delta(before_params, trainer.model) if before_params is not None else None
 
@@ -498,10 +519,11 @@ def run_training(
         "params_changed": bool(param_delta is not None and param_delta > 0.0) if param_delta is not None else None,
         "wandb_url": wandb_run_url,
     }
-    if wandb_mod is not None:
-        wandb_mod.finish()
-    (out_dir / "train_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(f"[train] Done in {elapsed}s | summary: {json.dumps(summary)}", flush=True)
+    if _is_main_process():
+        if wandb_mod is not None:
+            wandb_mod.finish()
+        (out_dir / "train_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        print(f"[train] Done in {elapsed}s | summary: {json.dumps(summary)}", flush=True)
     return summary
 
 
@@ -527,6 +549,8 @@ def main() -> None:
     parser.add_argument("--wandb-project", type=str, default=None)
     parser.add_argument("--wandb-run-name", type=str, default=None)
     parser.add_argument("--max-wall-time-seconds", type=int, default=None)
+    parser.add_argument("--train-file", type=str, default=None)
+    parser.add_argument("--eval-file", type=str, default=None)
     args = parser.parse_args()
 
     cfg = ExperimentConfig(
@@ -550,16 +574,21 @@ def main() -> None:
         max_wall_time_seconds=args.max_wall_time_seconds,
     )
 
-    train_ex, eval_ex = generate_train_eval_splits(
-        train_size=cfg.train_size,
-        eval_size=cfg.eval_size,
-        train_difficulties=(args.train_difficulty,),
-        eval_difficulties=cfg.difficulties,
-        seed=cfg.seed,
-    )
-    data_dir = Path(cfg.output_dir) / "data"
-    save_jsonl(train_ex, data_dir / "train.jsonl")
-    save_jsonl(eval_ex, data_dir / "eval.jsonl")
+    if args.train_file and args.eval_file:
+        train_ex = load_jsonl(args.train_file)
+        eval_ex = load_jsonl(args.eval_file)
+    else:
+        train_ex, eval_ex = generate_train_eval_splits(
+            train_size=cfg.train_size,
+            eval_size=cfg.eval_size,
+            train_difficulties=(args.train_difficulty,),
+            eval_difficulties=cfg.difficulties,
+            seed=cfg.seed,
+        )
+        if _is_main_process():
+            data_dir = Path(cfg.output_dir) / "data"
+            save_jsonl(train_ex, data_dir / "train.jsonl")
+            save_jsonl(eval_ex, data_dir / "eval.jsonl")
 
     run_training(
         cfg=cfg,
