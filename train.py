@@ -187,6 +187,7 @@ class MetricsAndEvalCallback(TrainerCallback):
         self.eval_jsonl = output_dir / "eval_metrics.jsonl"
         self.eval_csv = output_dir / "eval_metrics.csv"
         self.start_time = time.perf_counter()
+        self._last_log_time = self.start_time
         self._last_eval_step = -1
         self._wandb = None
         if cfg.wandb_project:
@@ -200,7 +201,11 @@ class MetricsAndEvalCallback(TrainerCallback):
     def on_log(self, args, state, control, logs=None, **kwargs):
         if not state.is_world_process_zero or not logs or state.global_step <= 0:
             return
-        elapsed = round(time.perf_counter() - self.start_time, 2)
+        now = time.perf_counter()
+        elapsed = round(now - self.start_time, 2)
+        step_sec = round(max(now - self._last_log_time, 1e-3), 2)
+        self._last_log_time = now
+        world_size = int(os.environ.get("WORLD_SIZE", "1"))
         gpu = _query_gpu_stats()
 
         stats = self.reward_tracker.last_batch_stats
@@ -212,8 +217,10 @@ class MetricsAndEvalCallback(TrainerCallback):
             "valid_expr_pct": stats.get("valid_expr_pct", 0.0),
             "zero_var_group_pct": stats.get("zero_var_group_pct", 0.0),
             "avg_completion_tokens": stats.get("avg_completion_tokens", logs.get("completion_length", 0.0)),
-            "total_generated_tokens": stats.get("total_generated_tokens", 0),
-            "gen_tokens_per_sec": stats.get("gen_tokens_per_sec", 0.0),
+            "total_generated_tokens": stats.get("total_generated_tokens", 0) * world_size,
+            "gen_tokens_per_sec": round(stats.get("gen_tokens_per_sec", 0.0) * world_size, 2),
+            "sec_per_step": step_sec,
+            "steps_per_min": round(60.0 / max(step_sec, 0.1), 2),
             "policy_loss": round(float(logs.get("loss", 0.0)), 6),
             "kl_divergence": round(float(logs.get("kl", logs.get("kl_divergence", 0.0))), 6),
             "grad_norm": round(float(logs.get("grad_norm", 0.0)), 6),
@@ -238,6 +245,8 @@ class MetricsAndEvalCallback(TrainerCallback):
                     "train/avg_completion_tokens": row["avg_completion_tokens"],
                     "train/total_generated_tokens": row["total_generated_tokens"],
                     "train/gen_tokens_per_sec": row["gen_tokens_per_sec"],
+                    "perf/sec_per_step": row["sec_per_step"],
+                    "perf/steps_per_min": row["steps_per_min"],
                     "train/policy_loss": row["policy_loss"],
                     "train/kl_divergence": row["kl_divergence"],
                     "train/grad_norm": row["grad_norm"],
