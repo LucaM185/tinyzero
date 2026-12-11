@@ -8,6 +8,7 @@ import inspect
 import json
 import random
 import statistics
+import subprocess
 import time
 from pathlib import Path
 from typing import Any, Sequence
@@ -33,6 +34,41 @@ def set_seed(seed: int) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+
+
+def _query_gpu_stats() -> dict[str, float]:
+    """Query live GPU utilization, VRAM usage, and temperature via nvidia-smi + PyTorch."""
+    stats: dict[str, float] = {
+        "gpu_mem_allocated_gb": round(torch.cuda.memory_allocated() / (1024**3), 3) if torch.cuda.is_available() else 0.0,
+        "gpu_mem_reserved_gb": round(torch.cuda.memory_reserved() / (1024**3), 3) if torch.cuda.is_available() else 0.0,
+        "gpu_mem_peak_gb": round(torch.cuda.max_memory_allocated() / (1024**3), 3) if torch.cuda.is_available() else 0.0,
+        "gpu_util_pct": 0.0,
+        "gpu_mem_used_gb": 0.0,
+        "gpu_mem_total_gb": 0.0,
+        "gpu_mem_util_pct": 0.0,
+        "gpu_temp_c": 0.0,
+    }
+    if not torch.cuda.is_available():
+        return stats
+    try:
+        out = subprocess.check_output(
+            [
+                "nvidia-smi",
+                "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
+                "--format=csv,noheader,nounits",
+            ],
+            text=True,
+            timeout=2,
+        ).strip().splitlines()[0]
+        util, mem_used_mib, mem_tot_mib, temp = [float(x.strip()) for x in out.split(",")]
+        stats["gpu_util_pct"] = round(util, 1)
+        stats["gpu_mem_used_gb"] = round(mem_used_mib / 1024.0, 3)
+        stats["gpu_mem_total_gb"] = round(mem_tot_mib / 1024.0, 3)
+        stats["gpu_mem_util_pct"] = round(100.0 * mem_used_mib / max(mem_tot_mib, 1.0), 1)
+        stats["gpu_temp_c"] = round(temp, 1)
+    except Exception:
+        pass
+    return stats
 
 
 def _append_jsonl_and_csv(row: dict[str, Any], jsonl_path: Path, csv_path: Path) -> None:
@@ -150,8 +186,7 @@ class MetricsAndEvalCallback(TrainerCallback):
         if not logs or state.global_step <= 0:
             return
         elapsed = round(time.perf_counter() - self.start_time, 2)
-        gpu_alloc = round(torch.cuda.memory_allocated() / (1024**3), 3) if torch.cuda.is_available() else 0.0
-        gpu_resv = round(torch.cuda.memory_reserved() / (1024**3), 3) if torch.cuda.is_available() else 0.0
+        gpu = _query_gpu_stats()
 
         stats = self.reward_tracker.last_batch_stats
         row = {
@@ -166,8 +201,16 @@ class MetricsAndEvalCallback(TrainerCallback):
             "gen_tokens_per_sec": stats.get("gen_tokens_per_sec", 0.0),
             "policy_loss": round(float(logs.get("loss", 0.0)), 6),
             "kl_divergence": round(float(logs.get("kl", logs.get("kl_divergence", 0.0))), 6),
-            "gpu_mem_allocated_gb": gpu_alloc,
-            "gpu_mem_reserved_gb": gpu_resv,
+            "grad_norm": round(float(logs.get("grad_norm", 0.0)), 6),
+            "learning_rate": float(logs.get("learning_rate", self.cfg.learning_rate)),
+            "gpu_util_pct": gpu["gpu_util_pct"],
+            "gpu_mem_used_gb": gpu["gpu_mem_used_gb"],
+            "gpu_mem_total_gb": gpu["gpu_mem_total_gb"],
+            "gpu_mem_util_pct": gpu["gpu_mem_util_pct"],
+            "gpu_mem_allocated_gb": gpu["gpu_mem_allocated_gb"],
+            "gpu_mem_reserved_gb": gpu["gpu_mem_reserved_gb"],
+            "gpu_mem_peak_gb": gpu["gpu_mem_peak_gb"],
+            "gpu_temp_c": gpu["gpu_temp_c"],
         }
         _append_jsonl_and_csv(row, self.train_jsonl, self.train_csv)
         if self._wandb is not None:
@@ -182,8 +225,16 @@ class MetricsAndEvalCallback(TrainerCallback):
                     "train/gen_tokens_per_sec": row["gen_tokens_per_sec"],
                     "train/policy_loss": row["policy_loss"],
                     "train/kl_divergence": row["kl_divergence"],
-                    "sys/gpu_mem_allocated_gb": row["gpu_mem_allocated_gb"],
-                    "sys/gpu_mem_reserved_gb": row["gpu_mem_reserved_gb"],
+                    "train/grad_norm": row["grad_norm"],
+                    "train/learning_rate": row["learning_rate"],
+                    "gpu/util_pct": row["gpu_util_pct"],
+                    "gpu/vram_used_gb": row["gpu_mem_used_gb"],
+                    "gpu/vram_total_gb": row["gpu_mem_total_gb"],
+                    "gpu/vram_util_pct": row["gpu_mem_util_pct"],
+                    "gpu/torch_allocated_gb": row["gpu_mem_allocated_gb"],
+                    "gpu/torch_reserved_gb": row["gpu_mem_reserved_gb"],
+                    "gpu/torch_peak_gb": row["gpu_mem_peak_gb"],
+                    "gpu/temp_c": row["gpu_temp_c"],
                     "sys/elapsed_min": round(row["elapsed_s"] / 60.0, 3),
                 },
                 step=row["step"],
@@ -393,6 +444,17 @@ def run_training(
         trainer_kwargs["tokenizer"] = tokenizer
 
     trainer = GRPOTrainer(**trainer_kwargs)
+
+    total_params = sum(p.numel() for p in trainer.model.parameters())
+    trainable_params = sum(p.numel() for p in trainer.model.parameters() if p.requires_grad)
+    model_stats = {
+        "model/total_params": total_params,
+        "model/trainable_params": trainable_params,
+        "model/trainable_pct": round(100.0 * trainable_params / max(total_params, 1), 4),
+    }
+    print(f"[train] Model stats: {json.dumps(model_stats)}", flush=True)
+    if wandb_mod is not None and wandb_mod.run is not None:
+        wandb_mod.run.summary.update(model_stats)
 
     before_params = _snapshot_lora_params(trainer.model) if verify_param_update else None
 
