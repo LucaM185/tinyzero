@@ -1,0 +1,1 @@
+{"step": 5, "elapsed_s": 187.19, "overall_greedy_accuracy": 0.0417, "overall_greedy_valid_expr_rate": 0.0417, "avg_greedy_tokens": 208.42, "greedy_tokens_per_sec": 87.81, "acc_d2": 0.0, "acc_d3": 0.0, "acc_d4": 0.1667, "acc_d5": 0.0}

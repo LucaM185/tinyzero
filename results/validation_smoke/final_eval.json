@@ -1,0 +1,108 @@
+{
+  "num_examples": 16,
+  "pass_at_k_n": 0,
+  "overall_greedy_accuracy": 0.0,
+  "overall_greedy_valid_expr_rate": 0.0,
+  "overall_pass_at_k": null,
+  "overall_sampled_valid_expr_rate": null,
+  "avg_greedy_tokens": 195.44,
+  "avg_sampled_tokens": null,
+  "greedy_tokens_per_sec": 82.34,
+  "sampled_tokens_per_sec": null,
+  "overall_tokens_per_sec": 82.34,
+  "elapsed_seconds": 37.98,
+  "by_difficulty": {
+    "2": {
+      "count": 4,
+      "greedy_accuracy": 0.0,
+      "greedy_valid_expr_rate": 0.0,
+      "avg_greedy_tokens": 256.0
+    },
+    "3": {
+      "count": 4,
+      "greedy_accuracy": 0.0,
+      "greedy_valid_expr_rate": 0.0,
+      "avg_greedy_tokens": 203.75
+    },
+    "4": {
+      "count": 4,
+      "greedy_accuracy": 0.0,
+      "greedy_valid_expr_rate": 0.0,
+      "avg_greedy_tokens": 209.25
+    },
+    "5": {
+      "count": 4,
+      "greedy_accuracy": 0.0,
+      "greedy_valid_expr_rate": 0.0,
+      "avg_greedy_tokens": 112.75
+    }
+  },
+  "recommended_train_difficulty": null,
+  "recommendation_note": "WARNING: Accuracy is near zero (<2%) at every difficulty level! Check prompting, model loading, or generation settings before launching full GRPO training.",
+  "representative_responses": [
+    {
+      "difficulty": 4,
+      "numbers": [
+        8,
+        21,
+        25,
+        4
+      ],
+      "target": 1,
+      "reference_solution": "(8 - 4) / (25 - 21)",
+      "greedy_completion": "21 - 8 = 13, and 13 - 25 = -12, and -12 + 4 = -8, and -8 + 21 = 13, and 13 - 25 = -12, and -12 + 4 = -8, and -8 + 21 = 13, and 13 - 25 = -12, and -12 + 4 = -8, and -8 + 21 = 13, and 13 - 25 = -12, and -12 + 4 = -8, and -8 + 21 = 13, and 13 - 25 = -12, and -12 + 4 = -8, and -8 + 21 = 13, and 13 - 25 = -12, and -12 + 4 = -8, and -8 + 21 = 13, and 13 - 25 = -12, and -12 + 4 = -8, and -8 + 2",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": null
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        8,
+        5
+      ],
+      "target": 13,
+      "reference_solution": "8 + 5",
+      "greedy_completion": "8 + 5 = 13.\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": null
+    },
+    {
+      "difficulty": 3,
+      "numbers": [
+        6,
+        24,
+        20
+      ],
+      "target": 38,
+      "reference_solution": "(20 - 6) + 24",
+      "greedy_completion": "24 / 6 = 4, and 20 - 4 = 16, and 16 + 24 = 40, and 40 - 2 = 38.\nollections",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": null
+    },
+    {
+      "difficulty": 3,
+      "numbers": [
+        14,
+        8,
+        11
+      ],
+      "target": 24,
+      "reference_solution": "8 * (14 - 11)",
+      "greedy_completion": ".debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": null
+    }
+  ]
+}
