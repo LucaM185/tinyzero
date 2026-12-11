@@ -1,0 +1,248 @@
+{
+  "num_examples": 200,
+  "pass_at_k_n": 8,
+  "overall_greedy_accuracy": 0.03,
+  "overall_greedy_valid_expr_rate": 0.06,
+  "overall_pass_at_k": 0.205,
+  "overall_sampled_valid_expr_rate": 0.105,
+  "avg_greedy_tokens": 272.25,
+  "avg_sampled_tokens": 204.36,
+  "greedy_tokens_per_sec": 219.87,
+  "sampled_tokens_per_sec": 195.35,
+  "overall_tokens_per_sec": 198.51,
+  "elapsed_seconds": 1921.47,
+  "by_difficulty": {
+    "2": {
+      "count": 50,
+      "greedy_accuracy": 0.02,
+      "greedy_valid_expr_rate": 0.02,
+      "avg_greedy_tokens": 342.26,
+      "pass_at_k": 0.54,
+      "sampled_valid_expr_rate": 0.1
+    },
+    "3": {
+      "count": 50,
+      "greedy_accuracy": 0.06,
+      "greedy_valid_expr_rate": 0.08,
+      "avg_greedy_tokens": 276.68,
+      "pass_at_k": 0.22,
+      "sampled_valid_expr_rate": 0.125
+    },
+    "4": {
+      "count": 50,
+      "greedy_accuracy": 0.04,
+      "greedy_valid_expr_rate": 0.12,
+      "avg_greedy_tokens": 247.34,
+      "pass_at_k": 0.06,
+      "sampled_valid_expr_rate": 0.125
+    },
+    "5": {
+      "count": 50,
+      "greedy_accuracy": 0.0,
+      "greedy_valid_expr_rate": 0.02,
+      "avg_greedy_tokens": 222.72,
+      "pass_at_k": 0.0,
+      "sampled_valid_expr_rate": 0.07
+    }
+  },
+  "recommended_train_difficulty": 3,
+  "recommendation_note": "Selected difficulty=3 (pass@k=22.0%, within target 10%-30% band).",
+  "representative_responses": [
+    {
+      "difficulty": 4,
+      "numbers": [
+        18,
+        9,
+        21,
+        5
+      ],
+      "target": 136,
+      "reference_solution": "(18 * 9) - (21 + 5)",
+      "greedy_completion": "18 + 9 = 27, 27 * 5 = 135, and 135 + 1 = 136.\nollections\n<answer>(18 + 9) * 5 + 1</answer>",
+      "greedy_reward": 0.0,
+      "greedy_reason": "wrong_numbers",
+      "extracted_expr": "(18 + 9) * 5 + 1",
+      "computed_value": "136",
+      "pass_at_k_hit": false
+    },
+    {
+      "difficulty": 4,
+      "numbers": [
+        22,
+        1,
+        9,
+        9
+      ],
+      "target": 4,
+      "reference_solution": "(22 / 1) - (9 + 9)",
+      "greedy_completion": "22 - 1 = 21, and 21 / 9 = 2.3333333333333335, and 2.3333333333333335 + 9 = 11.333333333333334, and 11.333333333333334 - 9 = 2.333333333333334, and 2.333333333333334 + 9 = 11.333333333333334, and 11.333333333333334 - 9 = 2.333333333333334, and 2.333333333333334 + 9 = 11.333333333333334, and 11.333333333333334 - 9 = 2.333333333333334, and 2.333333333333334 + 9 = 11.333333333333334, and 11.333333333333334 - 9 = 2.333333333333334, and",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": false
+    },
+    {
+      "difficulty": 4,
+      "numbers": [
+        2,
+        3,
+        6,
+        7
+      ],
+      "target": 5,
+      "reference_solution": "((7 + 6) - 3) / 2",
+      "greedy_completion": "2 + 3 = 5, and 5 * 6 = 30.\nollections\n<answer>(2 + 3) * 6</answer>",
+      "greedy_reward": 0.0,
+      "greedy_reason": "wrong_numbers",
+      "extracted_expr": "(2 + 3) * 6",
+      "computed_value": "30",
+      "pass_at_k_hit": false
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        8,
+        15
+      ],
+      "target": 23,
+      "reference_solution": "15 + 8",
+      "greedy_completion": "8 + 15 = 23.\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\nollections\n",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 4,
+      "numbers": [
+        2,
+        4,
+        16,
+        24
+      ],
+      "target": 152,
+      "reference_solution": "((24 + 16) - 2) * 4",
+      "greedy_completion": ".debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": false
+    },
+    {
+      "difficulty": 4,
+      "numbers": [
+        1,
+        14,
+        5,
+        1
+      ],
+      "target": 8,
+      "reference_solution": "((1 * 14) - 5) - 1",
+      "greedy_completion": "1 + 14 = 15, and 15 / 5 = 3, and 3 + 1 = 4, and 4 * 2 = 8.\nollections\n<answer>(1 + 14) / 5 + 1 * 2</answer>",
+      "greedy_reward": 0.0,
+      "greedy_reason": "wrong_numbers",
+      "extracted_expr": "(1 + 14) / 5 + 1 * 2",
+      "computed_value": "5",
+      "pass_at_k_hit": false
+    },
+    {
+      "difficulty": 4,
+      "numbers": [
+        19,
+        19,
+        5,
+        24
+      ],
+      "target": 138,
+      "reference_solution": "(19 + 24) + (19 * 5)",
+      "greedy_completion": "19 + 19 = 38, and 38 * 5 = 190, and 190 + 24 = 214, and 214 - 76 = 138.\nollections\n<answer>(19 + 19) * 5 + 24 - 76</answer>",
+      "greedy_reward": 0.0,
+      "greedy_reason": "wrong_numbers",
+      "extracted_expr": "(19 + 19) * 5 + 24 - 76",
+      "computed_value": "138",
+      "pass_at_k_hit": false
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        3,
+        20
+      ],
+      "target": 60,
+      "reference_solution": "3 * 20",
+      "greedy_completion": ".debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": false
+    },
+    {
+      "difficulty": 4,
+      "numbers": [
+        21,
+        5,
+        14,
+        18
+      ],
+      "target": 5,
+      "reference_solution": "((21 - 14) + 18) / 5",
+      "greedy_completion": "21 - 5 = 16, and 16 / 18 = 5/9, which is not equal to 5. So, this is not a valid solution.\n\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf\n.slf",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": false
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        10,
+        22
+      ],
+      "target": 32,
+      "reference_solution": "22 + 10",
+      "greedy_completion": "22 - 10 = 12, and 12 * 2 = 24, and 24 + 8 = 32.\nollections",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": false
+    },
+    {
+      "difficulty": 3,
+      "numbers": [
+        12,
+        6,
+        18
+      ],
+      "target": 36,
+      "reference_solution": "(12 + 18) + 6",
+      "greedy_completion": ".debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 3,
+      "numbers": [
+        11,
+        14,
+        4
+      ],
+      "target": 12,
+      "reference_solution": "(14 - 11) * 4",
+      "greedy_completion": ".debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n.debugLine\n",
+      "greedy_reward": 0.0,
+      "greedy_reason": "missing_answer_tags",
+      "extracted_expr": null,
+      "computed_value": null,
+      "pass_at_k_hit": false
+    }
+  ]
+}

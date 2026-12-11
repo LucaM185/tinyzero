@@ -1,0 +1,10 @@
+{
+  "global_step": 198,
+  "elapsed_seconds": 9005.48,
+  "train_loss": 0.023723,
+  "total_generated_tokens": 218478,
+  "final_lora_dir": "/kaggle/working/tinyzero/results/checkpoints/final_lora",
+  "param_l2_delta": 0.25427989,
+  "params_changed": true,
+  "wandb_url": "https://wandb.ai/lucam185/tinyzero-countdown/runs/llpjy4wr"
+}

@@ -1,0 +1,62 @@
+{
+  "status": "SUCCESS",
+  "hard_limit_s": 10800,
+  "mode": "2xT4-DDP-fast-resume-d3d4",
+  "train_summary": {
+    "global_step": 198,
+    "elapsed_seconds": 9005.48,
+    "train_loss": 0.023723,
+    "total_generated_tokens": 218478,
+    "final_lora_dir": "/kaggle/working/tinyzero/results/checkpoints/final_lora",
+    "param_l2_delta": 0.25427989,
+    "params_changed": true,
+    "wandb_url": "https://wandb.ai/lucam185/tinyzero-countdown/runs/llpjy4wr"
+  },
+  "final": {
+    "greedy_acc": 0.32,
+    "pass_at_8": 0.53,
+    "by_difficulty": {
+      "2": {
+        "count": 25,
+        "greedy_accuracy": 0.64,
+        "greedy_valid_expr_rate": 0.96,
+        "avg_greedy_tokens": 10.84,
+        "pass_at_k": 0.84,
+        "sampled_valid_expr_rate": 0.715
+      },
+      "3": {
+        "count": 25,
+        "greedy_accuracy": 0.36,
+        "greedy_valid_expr_rate": 0.96,
+        "avg_greedy_tokens": 14.96,
+        "pass_at_k": 0.64,
+        "sampled_valid_expr_rate": 0.925
+      },
+      "4": {
+        "count": 25,
+        "greedy_accuracy": 0.24,
+        "greedy_valid_expr_rate": 1.0,
+        "avg_greedy_tokens": 18.2,
+        "pass_at_k": 0.44,
+        "sampled_valid_expr_rate": 0.91
+      },
+      "5": {
+        "count": 25,
+        "greedy_accuracy": 0.04,
+        "greedy_valid_expr_rate": 0.92,
+        "avg_greedy_tokens": 21.4,
+        "pass_at_k": 0.2,
+        "sampled_valid_expr_rate": 0.74
+      }
+    }
+  },
+  "plots": [
+    "eval_accuracy_vs_steps.png",
+    "eval_accuracy_vs_time.png",
+    "train_reward_vs_steps.png",
+    "completion_length_vs_steps.png",
+    "accuracy_by_difficulty.png",
+    "throughput_vs_time.png"
+  ],
+  "total_elapsed_s": 10052.94
+}
