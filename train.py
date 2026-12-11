@@ -561,6 +561,8 @@ def main() -> None:
     parser.add_argument("--train-difficulty", type=int, default=3)
     parser.add_argument("--train-difficulties", type=int, nargs="+", default=None)
     parser.add_argument("--correct-think-bonus", type=float, default=0.0)
+    parser.add_argument("--think-format-bonus", type=float, default=0.0)
+    parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--train-size", type=int, default=5000)
     parser.add_argument("--eval-size", type=int, default=500)
     parser.add_argument("--max-steps", type=int, default=500)
@@ -598,6 +600,7 @@ def main() -> None:
         num_generations=args.num_generations,
         max_completion_length=args.max_completion_length,
         learning_rate=args.learning_rate,
+        temperature=args.temperature,
         lora_rank=args.lora_rank,
         per_device_train_batch_size=args.batch_size,
         gradient_accumulation_steps=args.grad_accum,
@@ -612,6 +615,7 @@ def main() -> None:
         max_wall_time_seconds=args.max_wall_time_seconds,
     )
     cfg.reward.correct_think_length_bonus = args.correct_think_bonus
+    cfg.reward.think_format_bonus = args.think_format_bonus
 
     train_diffs = tuple(args.train_difficulties) if args.train_difficulties else (args.train_difficulty,)
     if args.train_file and args.eval_file:

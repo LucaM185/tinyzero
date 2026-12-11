@@ -16,6 +16,7 @@ class RewardConfig:
     valid_wrong_target: float = 0.1
     invalid: float = 0.0
     require_think_tags: bool = False
+    think_format_bonus: float = 0.0
     correct_think_length_bonus: float = 0.0
     target_think_chars: int = 400
 

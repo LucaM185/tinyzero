@@ -53,9 +53,28 @@ def extract_answer(text: str) -> str | None:
     return expr if expr else None
 
 
+def extract_think_text(text: str) -> str | None:
+    """Extract reasoning text inside <think>...</think> or before </think>.
+
+    Because the base-model prompt already ends with '<think>\\n', a valid
+    reasoning completion may emit '<reasoning>\\n</think>\\n<answer>...</answer>'
+    without repeating the opening '<think>' tag.
+    """
+    m = _THINK_RE.search(text)
+    if m:
+        content = m.group(1).strip()
+        return content if content else None
+    end_idx = text.lower().find("</think>")
+    if end_idx > 0:
+        content = text[:end_idx].replace("<think>", "").strip()
+        return content if content else None
+    return None
+
+
 def has_think_block(text: str) -> bool:
-    """Return True if a well-formed <think>...</think> block is present."""
-    return bool(_THINK_RE.search(text))
+    """Return True if non-empty reasoning closed by </think> is present."""
+    think = extract_think_text(text)
+    return think is not None and len(think) >= 10
 
 
 def safe_eval_expression(expr: str) -> ParseResult:
@@ -184,14 +203,16 @@ def score_completion(
             reason="wrong_numbers",
         )
 
+    think_text = extract_think_text(completion)
+    has_reasoning = think_text is not None and len(think_text) >= 10
+    think_bonus = rc.think_format_bonus if has_reasoning else 0.0
+
     if parsed.value == Fraction(int(target), 1):
-        reward = rc.correct
-        if rc.correct_think_length_bonus > 0.0:
-            # Measure reasoning text before <answer> (strictly gated on exact correctness)
-            ans_idx = completion.lower().find("<answer>")
-            think_text = completion[:ans_idx].replace("<think>", "").replace("</think>", "").strip() if ans_idx >= 0 else ""
+        reward = rc.correct + think_bonus
+        if rc.correct_think_length_bonus > 0.0 and think_text:
             scale = min(len(think_text) / max(rc.target_think_chars, 1), 1.0)
-            reward = round(reward + rc.correct_think_length_bonus * scale, 4)
+            reward += rc.correct_think_length_bonus * scale
+        reward = round(reward, 4)
         return ScoreResult(
             reward=reward,
             is_valid_format=True,
@@ -204,7 +225,7 @@ def score_completion(
         )
 
     return ScoreResult(
-        reward=rc.valid_wrong_target,
+        reward=round(rc.valid_wrong_target + think_bonus, 4),
         is_valid_format=True,
         is_valid_expr=True,
         uses_exact_numbers=True,

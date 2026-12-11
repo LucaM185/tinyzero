@@ -112,24 +112,34 @@ class TestScoreCompletion(unittest.TestCase):
         rc = RewardConfig(correct=2.0, valid_wrong_target=0.25, invalid=-0.5, require_think_tags=True)
         self.assertEqual(score_completion("<answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc).reward, -0.5)
         self.assertEqual(
-            score_completion("<think>ok</think><answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc).reward,
+            score_completion("7 - 3 = 4, 4 * 10 = 40</think><answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc).reward,
             2.0,
         )
         self.assertEqual(
-            score_completion("<think>ok</think><answer>3 + 7 + 10</answer>", [3, 7, 10], 40, rc).reward,
+            score_completion("<think>try adding them all</think><answer>3 + 7 + 10</answer>", [3, 7, 10], 40, rc).reward,
             0.25,
         )
 
     def test_correctness_gated_think_length_bonus(self):
-        rc = RewardConfig(correct=1.0, valid_wrong_target=0.1, invalid=0.0, correct_think_length_bonus=0.15, target_think_chars=100)
-        # Wrong answer gets ZERO length bonus even with long reasoning
-        wrong = score_completion("<think>" + "a" * 500 + "</think><answer>3 + 7 + 10</answer>", [3, 7, 10], 40, rc)
-        self.assertEqual(wrong.reward, 0.1)
-        # Correct answer gets bounded bonus up to 1.15
-        short_ok = score_completion("<think>ok</think><answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc)
-        long_ok = score_completion("<think>" + "a" * 200 + "</think><answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc)
-        self.assertGreater(long_ok.reward, short_ok.reward)
-        self.assertEqual(long_ok.reward, 1.15)
+        rc = RewardConfig(
+            correct=1.0,
+            valid_wrong_target=0.1,
+            invalid=0.0,
+            think_format_bonus=0.1,
+            correct_think_length_bonus=0.25,
+            target_think_chars=100,
+        )
+        # Wrong answer with reasoning gets think_format_bonus (0.2) but ZERO length bonus
+        wrong = score_completion("a" * 500 + "</think><answer>3 + 7 + 10</answer>", [3, 7, 10], 40, rc)
+        self.assertEqual(wrong.reward, 0.2)
+        # Invalid answer gets 0.0 even with reasoning
+        bad = score_completion("a" * 500 + "</think><answer>3 + 7</answer>", [3, 7, 10], 40, rc)
+        self.assertEqual(bad.reward, 0.0)
+        # Correct answer with long reasoning gets 1.0 + 0.1 + 0.25 = 1.35
+        short_ok = score_completion("<answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc)
+        long_ok = score_completion("a" * 200 + "</think><answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc)
+        self.assertEqual(short_ok.reward, 1.0)
+        self.assertEqual(long_ok.reward, 1.35)
 
     def test_trl_reward_wrapper(self):
         fn = make_trl_reward_fn()
