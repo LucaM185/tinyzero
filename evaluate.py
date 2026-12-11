@@ -67,7 +67,9 @@ def generate_batched(
     t0 = time.perf_counter()
 
     # Keep total sequences per forward pass bounded when num_return_sequences > 1
-    eff_bs = max(1, batch_size // max(1, num_return_sequences)) if num_return_sequences > 1 else batch_size
+    # On 16GB T4 with a 1.7B FP16 model, 32 parallel sequences easily fit in VRAM.
+    max_total_seqs = max(batch_size, 32) if num_return_sequences > 1 else batch_size
+    eff_bs = max(1, max_total_seqs // max(1, num_return_sequences))
 
     device = next(model.parameters()).device
     for start in range(0, len(prompts), eff_bs):
@@ -86,20 +88,12 @@ def generate_batched(
             "num_return_sequences": num_return_sequences,
             "pad_token_id": tokenizer.pad_token_id,
             "eos_token_id": tokenizer.eos_token_id,
-            "stop_strings": ["</answer>"],
-            "tokenizer": tokenizer,
         }
         if do_sample:
             gen_kwargs["temperature"] = temperature
             gen_kwargs["top_p"] = top_p
 
-        try:
-            outputs = model.generate(**inputs, **gen_kwargs)
-        except TypeError:
-            # Fallback if a transformers version doesn't accept stop_strings
-            gen_kwargs.pop("stop_strings", None)
-            gen_kwargs.pop("tokenizer", None)
-            outputs = model.generate(**inputs, **gen_kwargs)
+        outputs = model.generate(**inputs, **gen_kwargs)
 
         new_tokens = outputs[:, prompt_len:]
         decoded = tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
