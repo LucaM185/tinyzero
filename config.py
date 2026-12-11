@@ -14,6 +14,7 @@ class RewardConfig:
 
     correct: float = 1.0
     valid_wrong_target: float = 0.1
+    format_only: float = 0.0
     invalid: float = 0.0
     require_think_tags: bool = False
     think_format_bonus: float = 0.0

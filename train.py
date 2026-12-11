@@ -217,6 +217,7 @@ class MetricsAndEvalCallback(TrainerCallback):
         self.start_time = time.perf_counter()
         self._last_log_time = self.start_time
         self._last_eval_step = -1
+        self._consecutive_zero_reward = 0
         self._wandb = None
         if cfg.wandb_project:
             try:
@@ -314,6 +315,17 @@ class MetricsAndEvalCallback(TrainerCallback):
         step = int(state.global_step)
         global_step = step + int(self.cfg.step_offset)
         elapsed_now = time.perf_counter() - self.start_time
+        if self.reward_tracker.last_batch_stats.get("mean_reward", 0.0) == 0.0:
+            self._consecutive_zero_reward += 1
+        else:
+            self._consecutive_zero_reward = 0
+        if self._consecutive_zero_reward >= 10:
+            print(
+                f"[train] ABORTING: mean_reward has been 0.0 for {self._consecutive_zero_reward} consecutive steps "
+                "(100% zero-variance collapse). Stopping early to save GPU quota.",
+                flush=True,
+            )
+            control.should_training_stop = True
         if (
             self.cfg.max_wall_time_seconds is not None
             and elapsed_now >= self.cfg.max_wall_time_seconds
@@ -615,6 +627,7 @@ def main() -> None:
     parser.add_argument("--use-liger-loss", action="store_true")
     parser.add_argument("--correct-think-bonus", type=float, default=0.0)
     parser.add_argument("--think-format-bonus", type=float, default=0.0)
+    parser.add_argument("--format-only-reward", type=float, default=0.0)
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--train-size", type=int, default=5000)
     parser.add_argument("--eval-size", type=int, default=500)
@@ -670,6 +683,7 @@ def main() -> None:
         max_wall_time_seconds=args.max_wall_time_seconds,
     )
     cfg.reward.require_think_tags = args.require_think_tags
+    cfg.reward.format_only = args.format_only_reward
     cfg.reward.correct_think_length_bonus = args.correct_think_bonus
     cfg.reward.think_format_bonus = args.think_format_bonus
 

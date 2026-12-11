@@ -193,7 +193,7 @@ def score_completion(
 
     if not uses_exact:
         return ScoreResult(
-            reward=rc.invalid,
+            reward=rc.format_only if rc.format_only > 0.0 else rc.invalid,
             is_valid_format=True,
             is_valid_expr=True,
             uses_exact_numbers=False,

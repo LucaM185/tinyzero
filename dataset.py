@@ -32,13 +32,22 @@ def format_countdown_prompt(numbers: Sequence[int], target: int, zero_shot: bool
     nums_str = ", ".join(str(n) for n in numbers)
     if zero_shot:
         return (
-            "A conversation between User and Assistant. The user asks a question, and the Assistant solves it. "
-            "The assistant first thinks about the reasoning process in the mind and then provides the user with the answer.\n"
-            f"User: Using the numbers [{nums_str}], create an equation that equals {target}. "
-            "You can use basic arithmetic operations (+, -, *, /) and parentheses, and each number must be used exactly once. "
-            "Show your work in <think> </think> tags. And return the final answer in <answer> </answer> tags, "
-            "for example <answer>(1 + 2) / 3</answer>.\n"
-            "Assistant: Let me solve this step by step.\n"
+            "Using each of the given numbers exactly once with +, -, *, / and parentheses, "
+            "write an arithmetic expression that equals the target.\n"
+            "First reason step by step inside <think>...</think> tags (trying combinations and checking "
+            "results), then put ONLY the final arithmetic expression inside <answer>...</answer> tags.\n\n"
+            "Example:\n"
+            "Numbers: 4, 6, 8, 2\n"
+            "Target: 36\n"
+            "<think>\n"
+            "Let's try combining the larger numbers first.\n"
+            "Attempt 1: 8 * 4 = 32, remaining 6 and 2. 6 - 2 = 4, and 32 + 4 = 36.\n"
+            "Check numbers used: 8, 4, 6, 2 (each used once). Check value: (8 * 4) + (6 - 2) = 32 + 4 = 36.\n"
+            "</think>\n"
+            "<answer>(8 * 4) + (6 - 2)</answer>\n\n"
+            "Now solve:\n"
+            f"Numbers: {nums_str}\n"
+            f"Target: {target}\n"
             "<think>\n"
         )
     return (
