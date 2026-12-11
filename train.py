@@ -291,8 +291,8 @@ class MetricsAndEvalCallback(TrainerCallback):
             tokenizer=self.tokenizer,
             examples=self.eval_examples,
             reward_config=self.cfg.reward,
-            max_new_tokens=self.cfg.max_completion_length,
-            batch_size=self.cfg.eval_batch_size or 8,
+            max_new_tokens=min(self.cfg.max_completion_length, 256),
+            batch_size=self.cfg.eval_batch_size or 16,
             pass_at_k=0,
             run_sampled=False,
             max_samples_to_save=4,
@@ -434,11 +434,12 @@ def run_training(
     tokenizer.padding_side = "left"
 
     model = AutoModelForCausalLM.from_pretrained(
-        resolved.model_name,
+        model_name_or_path := resolved.model_name,
         dtype=dtype,
+        attn_implementation="sdpa",
     )
-    if resolved.gradient_checkpointing:
-        model.config.use_cache = False
+    # Keep KV cache enabled for fast generation; TRL/Transformers handles gradient checkpointing during backward
+    model.generation_config.use_cache = True
 
     if resolved.init_lora_path:
         from peft import PeftModel
@@ -543,6 +544,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Train TinyZero with GRPO on Countdown.")
     parser.add_argument("--model-name", type=str, default="Qwen/Qwen3-1.7B-Base")
     parser.add_argument("--train-difficulty", type=int, default=3)
+    parser.add_argument("--train-difficulties", type=int, nargs="+", default=None)
+    parser.add_argument("--correct-think-bonus", type=float, default=0.0)
     parser.add_argument("--train-size", type=int, default=5000)
     parser.add_argument("--eval-size", type=int, default=500)
     parser.add_argument("--max-steps", type=int, default=500)
@@ -591,7 +594,9 @@ def main() -> None:
         wandb_run_id=args.wandb_run_id,
         max_wall_time_seconds=args.max_wall_time_seconds,
     )
+    cfg.reward.correct_think_length_bonus = args.correct_think_bonus
 
+    train_diffs = tuple(args.train_difficulties) if args.train_difficulties else (args.train_difficulty,)
     if args.train_file and args.eval_file:
         train_ex = load_jsonl(args.train_file)
         eval_ex = load_jsonl(args.eval_file)
@@ -599,7 +604,7 @@ def main() -> None:
         train_ex, eval_ex = generate_train_eval_splits(
             train_size=cfg.train_size,
             eval_size=cfg.eval_size,
-            train_difficulties=(args.train_difficulty,),
+            train_difficulties=train_diffs,
             eval_difficulties=cfg.difficulties,
             seed=cfg.seed,
         )

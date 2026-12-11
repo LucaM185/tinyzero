@@ -120,6 +120,17 @@ class TestScoreCompletion(unittest.TestCase):
             0.25,
         )
 
+    def test_correctness_gated_think_length_bonus(self):
+        rc = RewardConfig(correct=1.0, valid_wrong_target=0.1, invalid=0.0, correct_think_length_bonus=0.15, target_think_chars=100)
+        # Wrong answer gets ZERO length bonus even with long reasoning
+        wrong = score_completion("<think>" + "a" * 500 + "</think><answer>3 + 7 + 10</answer>", [3, 7, 10], 40, rc)
+        self.assertEqual(wrong.reward, 0.1)
+        # Correct answer gets bounded bonus up to 1.15
+        short_ok = score_completion("<think>ok</think><answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc)
+        long_ok = score_completion("<think>" + "a" * 200 + "</think><answer>(7 - 3) * 10</answer>", [3, 7, 10], 40, rc)
+        self.assertGreater(long_ok.reward, short_ok.reward)
+        self.assertEqual(long_ok.reward, 1.15)
+
     def test_trl_reward_wrapper(self):
         fn = make_trl_reward_fn()
         scores = fn(

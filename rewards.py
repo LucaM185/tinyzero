@@ -185,8 +185,15 @@ def score_completion(
         )
 
     if parsed.value == Fraction(int(target), 1):
+        reward = rc.correct
+        if rc.correct_think_length_bonus > 0.0:
+            # Measure reasoning text before <answer> (strictly gated on exact correctness)
+            ans_idx = completion.lower().find("<answer>")
+            think_text = completion[:ans_idx].replace("<think>", "").replace("</think>", "").strip() if ans_idx >= 0 else ""
+            scale = min(len(think_text) / max(rc.target_think_chars, 1), 1.0)
+            reward = round(reward + rc.correct_think_length_bonus * scale, 4)
         return ScoreResult(
-            reward=rc.correct,
+            reward=reward,
             is_valid_format=True,
             is_valid_expr=True,
             uses_exact_numbers=True,
