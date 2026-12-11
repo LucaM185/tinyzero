@@ -1,0 +1,232 @@
+{
+  "num_examples": 100,
+  "pass_at_k_n": 8,
+  "overall_greedy_accuracy": 0.32,
+  "overall_greedy_valid_expr_rate": 0.95,
+  "overall_pass_at_k": 0.53,
+  "overall_sampled_valid_expr_rate": 0.9025,
+  "avg_greedy_tokens": 16.85,
+  "avg_sampled_tokens": 63.05,
+  "greedy_tokens_per_sec": 153.75,
+  "sampled_tokens_per_sec": 73.58,
+  "overall_tokens_per_sec": 74.84,
+  "elapsed_seconds": 696.46,
+  "by_difficulty": {
+    "2": {
+      "count": 25,
+      "greedy_accuracy": 0.76,
+      "greedy_valid_expr_rate": 0.92,
+      "avg_greedy_tokens": 11.6,
+      "pass_at_k": 0.96,
+      "sampled_valid_expr_rate": 0.795
+    },
+    "3": {
+      "count": 25,
+      "greedy_accuracy": 0.28,
+      "greedy_valid_expr_rate": 0.96,
+      "avg_greedy_tokens": 15.04,
+      "pass_at_k": 0.56,
+      "sampled_valid_expr_rate": 0.965
+    },
+    "4": {
+      "count": 25,
+      "greedy_accuracy": 0.12,
+      "greedy_valid_expr_rate": 1.0,
+      "avg_greedy_tokens": 18.56,
+      "pass_at_k": 0.36,
+      "sampled_valid_expr_rate": 0.945
+    },
+    "5": {
+      "count": 25,
+      "greedy_accuracy": 0.12,
+      "greedy_valid_expr_rate": 0.92,
+      "avg_greedy_tokens": 22.2,
+      "pass_at_k": 0.24,
+      "sampled_valid_expr_rate": 0.905
+    }
+  },
+  "recommended_train_difficulty": 5,
+  "recommendation_note": "Selected difficulty=5 (pass@k=24.0%, within target 10%-30% band).",
+  "representative_responses": [
+    {
+      "difficulty": 2,
+      "numbers": [
+        2,
+        22
+      ],
+      "target": 20,
+      "reference_solution": "22 - 2",
+      "greedy_completion": "<answer>22 - 2</answer>",
+      "greedy_reward": 1.0,
+      "greedy_reason": "correct",
+      "extracted_expr": "22 - 2",
+      "computed_value": "20",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        14,
+        12
+      ],
+      "target": 26,
+      "reference_solution": "12 + 14",
+      "greedy_completion": "<answer>14 + 12</answer>",
+      "greedy_reward": 1.0,
+      "greedy_reason": "correct",
+      "extracted_expr": "14 + 12",
+      "computed_value": "26",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        19,
+        2
+      ],
+      "target": 17,
+      "reference_solution": "19 - 2",
+      "greedy_completion": "<answer>19 - 2</answer>",
+      "greedy_reward": 1.0,
+      "greedy_reason": "correct",
+      "extracted_expr": "19 - 2",
+      "computed_value": "17",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        17,
+        6
+      ],
+      "target": 23,
+      "reference_solution": "6 + 17",
+      "greedy_completion": "<answer>17 + 6</answer>",
+      "greedy_reward": 1.0,
+      "greedy_reason": "correct",
+      "extracted_expr": "17 + 6",
+      "computed_value": "23",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        11,
+        15
+      ],
+      "target": 4,
+      "reference_solution": "15 - 11",
+      "greedy_completion": "<answer>11 - 15</answer>",
+      "greedy_reward": 0.1,
+      "greedy_reason": "wrong_target",
+      "extracted_expr": "11 - 15",
+      "computed_value": "-4",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        8,
+        13
+      ],
+      "target": 104,
+      "reference_solution": "8 * 13",
+      "greedy_completion": "<answer>8 * 13</answer>",
+      "greedy_reward": 1.0,
+      "greedy_reason": "correct",
+      "extracted_expr": "8 * 13",
+      "computed_value": "104",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        8,
+        7
+      ],
+      "target": 15,
+      "reference_solution": "7 + 8",
+      "greedy_completion": "<answer>8 + 7</answer>",
+      "greedy_reward": 1.0,
+      "greedy_reason": "correct",
+      "extracted_expr": "8 + 7",
+      "computed_value": "15",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        24,
+        15
+      ],
+      "target": 39,
+      "reference_solution": "15 + 24",
+      "greedy_completion": "<answer>24 + 15</answer>",
+      "greedy_reward": 1.0,
+      "greedy_reason": "correct",
+      "extracted_expr": "24 + 15",
+      "computed_value": "39",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        12,
+        14
+      ],
+      "target": 2,
+      "reference_solution": "14 - 12",
+      "greedy_completion": "<answer>12 / 14</answer>",
+      "greedy_reward": 0.1,
+      "greedy_reason": "wrong_target",
+      "extracted_expr": "12 / 14",
+      "computed_value": "6/7",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        2,
+        3
+      ],
+      "target": 5,
+      "reference_solution": "3 + 2",
+      "greedy_completion": "<answer>2 + 3</answer>",
+      "greedy_reward": 1.0,
+      "greedy_reason": "correct",
+      "extracted_expr": "2 + 3",
+      "computed_value": "5",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        24,
+        18
+      ],
+      "target": 42,
+      "reference_solution": "24 + 18",
+      "greedy_completion": "<answer>24 + 18</answer>",
+      "greedy_reward": 1.0,
+      "greedy_reason": "correct",
+      "extracted_expr": "24 + 18",
+      "computed_value": "42",
+      "pass_at_k_hit": true
+    },
+    {
+      "difficulty": 2,
+      "numbers": [
+        24,
+        24
+      ],
+      "target": 1,
+      "reference_solution": "24 / 24",
+      "greedy_completion": "<answer>24 / 24</answer>",
+      "greedy_reward": 1.0,
+      "greedy_reason": "correct",
+      "extracted_expr": "24 / 24",
+      "computed_value": "1",
+      "pass_at_k_hit": true
+    }
+  ]
+}

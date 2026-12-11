@@ -238,15 +238,128 @@ def generate_all_plots(results_dir: str | Path = "results") -> list[Path]:
     return generated
 
 
+def log_comparison_table_to_wandb(
+    results_dir: str | Path,
+    wandb_project: str,
+    wandb_run_id: str | None = None,
+    wandb_run_name: str | None = None,
+    table_key: str = "report/before_vs_after",
+    step: int | None = None,
+) -> str | None:
+    """Log the structured Before-vs-After accuracy table and summary metrics to W&B."""
+    import wandb
+
+    res_dir = Path(results_dir)
+    baseline = _load_json(res_dir / "baseline_eval.json")
+    final_eval = _load_json(res_dir / "final_eval.json")
+    if baseline is None or final_eval is None:
+        raise FileNotFoundError(f"Need both baseline_eval.json and final_eval.json in {res_dir}")
+
+    columns = [
+        "Difficulty",
+        "Before RL Greedy (%)",
+        "After RL Greedy (%)",
+        "Greedy Gain",
+        "Before RL pass@8 (%)",
+        "After RL pass@8 (%)",
+        "pass@8 Gain",
+        "Valid Expr Rate",
+    ]
+    rows = []
+
+    def _fmt_gain(before: float, after: float) -> str:
+        pp = (after - before) * 100.0
+        if before > 0:
+            return f"{pp:+.1f} pp ({after / before:.1f}x)"
+        return f"{pp:+.1f} pp"
+
+    b_g = baseline["overall_greedy_accuracy"]
+    f_g = final_eval["overall_greedy_accuracy"]
+    b_p = baseline.get("overall_pass_at_k") or 0.0
+    f_p = final_eval.get("overall_pass_at_k") or 0.0
+    b_v = baseline["overall_greedy_valid_expr_rate"]
+    f_v = final_eval["overall_greedy_valid_expr_rate"]
+    rows.append([
+        "Overall",
+        round(b_g * 100, 1),
+        round(f_g * 100, 1),
+        _fmt_gain(b_g, f_g),
+        round(b_p * 100, 1),
+        round(f_p * 100, 1),
+        _fmt_gain(b_p, f_p),
+        f"{b_v*100:.1f}% -> {f_v*100:.1f}%",
+    ])
+
+    summary_scalars: dict[str, Any] = {
+        "report/before_overall_greedy_pct": round(b_g * 100, 2),
+        "report/after_overall_greedy_pct": round(f_g * 100, 2),
+        "report/before_overall_pass8_pct": round(b_p * 100, 2),
+        "report/after_overall_pass8_pct": round(f_p * 100, 2),
+        "report/after_overall_valid_expr_pct": round(f_v * 100, 2),
+    }
+
+    for d in sorted(final_eval["by_difficulty"].keys(), key=int):
+        bd = baseline["by_difficulty"][d]
+        fd = final_eval["by_difficulty"][d]
+        bg, fg = bd["greedy_accuracy"], fd["greedy_accuracy"]
+        bp, fp = bd.get("pass_at_k", 0.0), fd.get("pass_at_k", 0.0)
+        bv, fv = bd["greedy_valid_expr_rate"], fd["greedy_valid_expr_rate"]
+        rows.append([
+            f"Diff {d}",
+            round(bg * 100, 1),
+            round(fg * 100, 1),
+            _fmt_gain(bg, fg),
+            round(bp * 100, 1),
+            round(fp * 100, 1),
+            _fmt_gain(bp, fp),
+            f"{bv*100:.1f}% -> {fv*100:.1f}%",
+        ])
+        summary_scalars[f"report/after_d{d}_greedy_pct"] = round(fg * 100, 2)
+        summary_scalars[f"report/after_d{d}_pass8_pct"] = round(fp * 100, 2)
+        summary_scalars[f"report/after_d{d}_valid_expr_pct"] = round(fv * 100, 2)
+
+    wb_kwargs: dict[str, Any] = {"project": wandb_project, "reinit": "finish_previous"}
+    if wandb_run_name:
+        wb_kwargs["name"] = wandb_run_name
+    if wandb_run_id:
+        wb_kwargs["id"] = wandb_run_id
+        wb_kwargs["resume"] = "allow"
+
+    run = wandb.init(**wb_kwargs)
+    table = wandb.Table(columns=columns, data=rows)
+    log_payload = {table_key: table, **summary_scalars}
+    if step is not None:
+        wandb.log(log_payload, step=step)
+    else:
+        wandb.log(log_payload)
+    run.summary.update(summary_scalars)
+    url = getattr(run, "url", None)
+    wandb.finish()
+    return url
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate TinyZero experiment plots.")
     parser.add_argument("--results-dir", type=str, default="results")
+    parser.add_argument("--wandb-project", type=str, default=None)
+    parser.add_argument("--wandb-run-id", type=str, default=None)
+    parser.add_argument("--wandb-run-name", type=str, default=None)
+    parser.add_argument("--table-key", type=str, default="report/before_vs_after")
     args = parser.parse_args()
 
     paths = generate_all_plots(args.results_dir)
     print(f"[visualize] Generated {len(paths)} plots:")
     for p in paths:
         print(f"  - {p}")
+    if args.wandb_project:
+        url = log_comparison_table_to_wandb(
+            results_dir=args.results_dir,
+            wandb_project=args.wandb_project,
+            wandb_run_id=args.wandb_run_id,
+            wandb_run_name=args.wandb_run_name,
+            table_key=args.table_key,
+        )
+        print(f"[visualize] Logged comparison table to W&B: {url}")
 
 
 if __name__ == "__main__":
