@@ -27,9 +27,20 @@ class CountdownExample:
         return (tuple(sorted(self.numbers)), self.target)
 
 
-def format_countdown_prompt(numbers: Sequence[int], target: int) -> str:
+def format_countdown_prompt(numbers: Sequence[int], target: int, zero_shot: bool = False) -> str:
     """Format a Countdown problem prompt suitable for a base LLM (no chat template)."""
     nums_str = ", ".join(str(n) for n in numbers)
+    if zero_shot:
+        return (
+            "A conversation between User and Assistant. The user asks a question, and the Assistant solves it. "
+            "The assistant first thinks about the reasoning process in the mind and then provides the user with the answer.\n"
+            f"User: Using the numbers [{nums_str}], create an equation that equals {target}. "
+            "You can use basic arithmetic operations (+, -, *, /) and parentheses, and each number must be used exactly once. "
+            "Show your work in <think> </think> tags. And return the final answer in <answer> </answer> tags, "
+            "for example <answer>(1 + 2) / 3</answer>.\n"
+            "Assistant: Let me solve this step by step.\n"
+            "<think>\n"
+        )
     return (
         "Using each of the given numbers exactly once with +, -, *, / and parentheses, "
         "write an arithmetic expression that equals the target.\n"
@@ -110,6 +121,7 @@ def generate_example(
     min_target: int = 1,
     max_target: int = 200,
     max_attempts: int = 500,
+    zero_shot: bool = False,
 ) -> CountdownExample:
     """Generate a single guaranteed-solvable Countdown example of given difficulty."""
     if difficulty < 2:
@@ -135,7 +147,7 @@ def generate_example(
             target=target,
             difficulty=difficulty,
             solution=expr,
-            prompt=format_countdown_prompt(nums, target),
+            prompt=format_countdown_prompt(nums, target, zero_shot=zero_shot),
         )
 
     raise RuntimeError(f"Failed to generate solvable example for difficulty={difficulty}")
@@ -150,6 +162,7 @@ def generate_dataset(
     max_number: int = 25,
     min_target: int = 1,
     max_target: int = 200,
+    zero_shot: bool = False,
 ) -> list[CountdownExample]:
     """Generate a deduplicated dataset balanced across requested difficulties."""
     rng = random.Random(seed)
@@ -179,6 +192,7 @@ def generate_dataset(
                 max_number=max_number,
                 min_target=min_target,
                 max_target=max_target,
+                zero_shot=zero_shot,
             )
             key = ex.key()
             if key in seen:
@@ -201,6 +215,7 @@ def generate_train_eval_splits(
     max_number: int = 25,
     min_target: int = 1,
     max_target: int = 200,
+    zero_shot: bool = False,
 ) -> tuple[list[CountdownExample], list[CountdownExample]]:
     """Generate strictly non-overlapping eval and train datasets.
 
@@ -214,6 +229,7 @@ def generate_train_eval_splits(
         max_number=max_number,
         min_target=min_target,
         max_target=max_target,
+        zero_shot=zero_shot,
     )
     eval_keys = {ex.key() for ex in eval_examples}
 
@@ -226,6 +242,7 @@ def generate_train_eval_splits(
         max_number=max_number,
         min_target=min_target,
         max_target=max_target,
+        zero_shot=zero_shot,
     )
 
     # Hard invariant: zero overlap between train and eval

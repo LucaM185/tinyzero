@@ -387,6 +387,8 @@ def build_grpo_config(cfg: ExperimentConfig, output_dir: Path) -> GRPOConfig:
     }
     if cfg.generation_batch_size is not None and "generation_batch_size" in sig_params:
         raw["generation_batch_size"] = cfg.generation_batch_size
+    if cfg.use_liger_loss and "use_liger_loss" in sig_params:
+        raw["use_liger_loss"] = True
     filtered = {k: v for k, v in raw.items() if k in sig_params}
     return GRPOConfig(**filtered)
 
@@ -560,6 +562,9 @@ def main() -> None:
     parser.add_argument("--model-name", type=str, default="Qwen/Qwen3-1.7B-Base")
     parser.add_argument("--train-difficulty", type=int, default=3)
     parser.add_argument("--train-difficulties", type=int, nargs="+", default=None)
+    parser.add_argument("--require-think-tags", action="store_true")
+    parser.add_argument("--zero-shot-prompt", action="store_true")
+    parser.add_argument("--use-liger-loss", action="store_true")
     parser.add_argument("--correct-think-bonus", type=float, default=0.0)
     parser.add_argument("--think-format-bonus", type=float, default=0.0)
     parser.add_argument("--temperature", type=float, default=0.8)
@@ -605,6 +610,8 @@ def main() -> None:
         per_device_train_batch_size=args.batch_size,
         gradient_accumulation_steps=args.grad_accum,
         generation_batch_size=args.generation_batch_size,
+        use_liger_loss=args.use_liger_loss,
+        zero_shot_prompt=args.zero_shot_prompt,
         seed=args.seed,
         output_dir=args.output_dir,
         init_lora_path=args.init_lora_path,
@@ -614,6 +621,7 @@ def main() -> None:
         wandb_run_id=args.wandb_run_id,
         max_wall_time_seconds=args.max_wall_time_seconds,
     )
+    cfg.reward.require_think_tags = args.require_think_tags
     cfg.reward.correct_think_length_bonus = args.correct_think_bonus
     cfg.reward.think_format_bonus = args.think_format_bonus
 
@@ -628,6 +636,7 @@ def main() -> None:
             train_difficulties=train_diffs,
             eval_difficulties=cfg.difficulties,
             seed=cfg.seed,
+            zero_shot=cfg.zero_shot_prompt,
         )
         if _is_main_process():
             data_dir = Path(cfg.output_dir) / "data"

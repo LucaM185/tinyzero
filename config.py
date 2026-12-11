@@ -79,6 +79,7 @@ class ExperimentConfig:
     generation_batch_size: int | None = None
     eval_batch_size: int | None = None
     gradient_checkpointing: bool = True
+    use_liger_loss: bool = False
     precision: str = "auto"  # "auto", "bf16", "fp16", "fp32"
 
     # Dataset
@@ -86,6 +87,7 @@ class ExperimentConfig:
     eval_size: int = 500
     difficulties: tuple[int, ...] = (2, 3, 4, 5)
     train_difficulty: int | None = None  # None -> auto-select from baseline (10-30% pass@8)
+    zero_shot_prompt: bool = False
     min_number: int = 1
     max_number: int = 25
     min_target: int = 1
