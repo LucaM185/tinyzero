@@ -187,5 +187,23 @@ class TestDataset(unittest.TestCase):
             self.assertEqual(ds, loaded)
 
 
+class TestMuonOptimizer(unittest.TestCase):
+    def test_muon_step_on_lora_matrices(self):
+        try:
+            import torch
+            from train import MuonOptimizer
+        except ImportError:
+            self.skipTest("torch/trl not installed locally")
+        torch.manual_seed(0)
+        w = torch.nn.Parameter(torch.randn(16, 128))
+        w_before = w.detach().clone()
+        opt = MuonOptimizer([w], lr=1e-3, weight_decay=0.0)
+        loss = (w ** 2).sum()
+        loss.backward()
+        opt.step()
+        self.assertTrue(torch.isfinite(w).all())
+        self.assertLess((w ** 2).sum().item(), (w_before ** 2).sum().item())
+
+
 if __name__ == "__main__":
     unittest.main()

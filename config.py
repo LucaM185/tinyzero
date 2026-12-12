@@ -60,6 +60,7 @@ class ExperimentConfig:
     use_unsloth: bool = False
 
     # GRPO training
+    optimizer: str = "adamw"  # "adamw" or "muon"
     learning_rate: float = 5e-6
     num_generations: int = 8
     max_prompt_length: int = 256

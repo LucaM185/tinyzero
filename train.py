@@ -42,6 +42,84 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def _zeropower_via_newtonschulz5(G: torch.Tensor, steps: int = 5) -> torch.Tensor:
+    """Quintic Newton-Schulz iteration to orthogonalize a 2D gradient matrix (FP32-safe on T4)."""
+    assert G.ndim == 2
+    a, b, c = (3.4445, -4.7750, 2.0315)
+    X = G.float()
+    transposed = X.size(0) > X.size(1)
+    if transposed:
+        X = X.T
+    X = X / (X.norm() + 1e-7)
+    for _ in range(steps):
+        A = X @ X.T
+        B = b * A + c * (A @ A)
+        X = a * X + B @ X
+    if transposed:
+        X = X.T
+    return X.to(dtype=G.dtype)
+
+
+class MuonOptimizer(torch.optim.Optimizer):
+    """Muon (MomentUm Orthogonalized by Newton-Schulz) optimizer for 2D LoRA matrices.
+
+    Uses Nesterov momentum + 5-step Newton-Schulz orthogonalization with AdamW-RMS
+    update scaling (`0.2 * sqrt(max(m, n))`) for 2D parameters, and falls back to
+    standard momentum SGD for any non-2D parameters.
+    """
+
+    def __init__(
+        self,
+        params,
+        lr: float = 2e-5,
+        momentum: float = 0.95,
+        nesterov: bool = True,
+        ns_steps: int = 5,
+        weight_decay: float = 0.01,
+    ):
+        defaults = dict(
+            lr=lr,
+            momentum=momentum,
+            nesterov=nesterov,
+            ns_steps=ns_steps,
+            weight_decay=weight_decay,
+        )
+        super().__init__(params, defaults)
+
+    @torch.no_grad()
+    def step(self, closure=None):
+        loss = None
+        if closure is not None:
+            with torch.enable_grad():
+                loss = closure()
+        for group in self.param_groups:
+            lr = group["lr"]
+            beta = group["momentum"]
+            nesterov = group["nesterov"]
+            ns_steps = group["ns_steps"]
+            wd = group["weight_decay"]
+            for p in group["params"]:
+                if p.grad is None:
+                    continue
+                g = p.grad
+                state = self.state[p]
+                if "momentum_buffer" not in state:
+                    state["momentum_buffer"] = torch.zeros_like(g)
+                buf = state["momentum_buffer"]
+                buf.mul_(beta).add_(g)
+                update = g.add(buf, alpha=beta) if nesterov else buf
+                if wd != 0.0:
+                    p.mul_(1.0 - lr * wd)
+                if update.ndim == 2:
+                    orth = _zeropower_via_newtonschulz5(update, steps=ns_steps)
+                    # Match AdamW RMS update magnitude for rectangular LoRA matrices
+                    scale = 0.2 * (max(update.shape[0], update.shape[1]) ** 0.5)
+                    p.add_(orth, alpha=-lr * scale)
+                else:
+                    p.add_(update, alpha=-lr)
+        return loss
+
+
 def _query_gpu_stats() -> dict[str, float]:
     """Query live GPU utilization, VRAM usage, and temperature across all visible GPUs."""
     stats: dict[str, float] = {
@@ -559,6 +637,25 @@ def run_training(
         "peft_config": peft_config,
         "callbacks": [callback],
     }
+    if resolved.optimizer.lower() == "muon":
+        # Attach LoRA first if needed so Muon receives the exact trainable LoRA 2D matrices
+        if peft_config is not None:
+            from peft import get_peft_model
+            model = get_peft_model(model, peft_config)
+            trainer_kwargs["model"] = model
+            trainer_kwargs["peft_config"] = None
+        trainable = [p for p in model.parameters() if p.requires_grad]
+        muon_opt = MuonOptimizer(
+            trainable,
+            lr=resolved.learning_rate,
+            momentum=0.95,
+            nesterov=True,
+            ns_steps=5,
+            weight_decay=resolved.weight_decay,
+        )
+        trainer_kwargs["optimizers"] = (muon_opt, None)
+        if _is_main_process():
+            print(f"[train] Using MuonOptimizer on {len(trainable)} trainable tensors (lr={resolved.learning_rate})", flush=True)
     if "reward_funcs" in trainer_sig:
         trainer_kwargs["reward_funcs"] = [reward_tracker]
     else:
@@ -641,6 +738,7 @@ def main() -> None:
     parser.add_argument("--save-interval", type=int, default=50)
     parser.add_argument("--num-generations", type=int, default=8)
     parser.add_argument("--max-completion-length", type=int, default=512)
+    parser.add_argument("--optimizer", type=str, default="adamw", choices=["adamw", "muon"])
     parser.add_argument("--learning-rate", type=float, default=5e-6)
     parser.add_argument("--lora-rank", type=int, default=16)
     parser.add_argument("--batch-size", type=int, default=None)
@@ -670,6 +768,7 @@ def main() -> None:
         save_interval=args.save_interval,
         num_generations=args.num_generations,
         max_completion_length=args.max_completion_length,
+        optimizer=args.optimizer,
         learning_rate=args.learning_rate,
         temperature=args.temperature,
         lora_rank=args.lora_rank,
