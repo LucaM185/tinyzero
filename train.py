@@ -240,6 +240,7 @@ class MetricsAndEvalCallback(TrainerCallback):
         stats = self.reward_tracker.last_batch_stats
         row = {
             "step": int(state.global_step) + int(self.cfg.step_offset),
+            "epoch": round(float(state.epoch or 0.0), 4),
             "elapsed_s": elapsed,
             "mean_reward": stats.get("mean_reward", logs.get("reward", 0.0)),
             "correct_pct": stats.get("correct_pct", 0.0),
@@ -272,6 +273,7 @@ class MetricsAndEvalCallback(TrainerCallback):
         _append_jsonl_and_csv(row, self.train_jsonl, self.train_csv)
         if self._wandb is not None:
             wb_payload: dict[str, Any] = {
+                "train/epoch": row["epoch"],
                 "train/mean_reward": row["mean_reward"],
                 "train/correct_pct": row["correct_pct"],
                 "train/valid_expr_pct": row["valid_expr_pct"],
@@ -387,6 +389,9 @@ class MetricsAndEvalCallback(TrainerCallback):
             }
             for d_str, d_metrics in eval_res["by_difficulty"].items():
                 wb_eval[f"eval/acc_d{d_str}"] = d_metrics["greedy_accuracy"]
+                wb_eval[f"eval/valid_d{d_str}"] = d_metrics["greedy_valid_expr_rate"]
+                wb_eval[f"eval/tokens_d{d_str}"] = d_metrics["avg_greedy_tokens"]
+            wb_eval["eval/epoch"] = round(float(state.epoch or 0.0), 4)
             self._wandb.log(wb_eval, step=global_step)
         print(
             f"[eval@step {global_step}] greedy_acc={eval_res['overall_greedy_accuracy']:.2%} "

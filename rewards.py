@@ -42,14 +42,20 @@ class ScoreResult:
 
 
 def extract_answer(text: str) -> str | None:
-    """Extract the arithmetic expression from <answer>...</answer> tags.
+    """Extract the arithmetic expression from the first <answer>...</answer> tag.
 
-    Uses the last <answer>...</answer> span if multiple appear.
+    Base models prompted with a 1-shot example often continue generating a
+    second synthetic problem ('Now solve: ...') after finishing their first
+    <answer>...</answer>. Truncating before any 'Now solve:' and taking the
+    first <answer> tag ensures we score the model's actual answer rather than
+    a hallucinated follow-up problem.
     """
-    matches = _ANSWER_RE.findall(text)
+    cut = text.find("\nNow solve:")
+    scoped = text[:cut] if cut >= 0 else text
+    matches = _ANSWER_RE.findall(scoped)
     if not matches:
         return None
-    expr = matches[-1].strip()
+    expr = matches[0].strip()
     return expr if expr else None
 
 

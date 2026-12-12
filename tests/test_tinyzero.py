@@ -103,8 +103,11 @@ class TestScoreCompletion(unittest.TestCase):
         self.assertEqual(score_completion("<answer></answer>", [3, 7, 10], 40).reward, 0.0)
         self.assertEqual(score_completion("<answer>10 / (3 - 3)</answer>", [3, 3, 10], 40).reward, 0.0)
 
-    def test_multiple_answer_tags_uses_last(self):
-        comp = "<answer>3 + 7 + 10</answer> wait no <answer>(7 - 3) * 10</answer>"
+    def test_first_answer_tag_ignores_followup_problem(self):
+        comp = (
+            "7 - 3 = 4, 4 * 10 = 40.\n<answer>(7 - 3) * 10</answer>\n\n"
+            "Now solve:\nNumbers: 1, 2, 3\nTarget: 6\n<answer>1 + 2 + 3</answer>"
+        )
         self.assertEqual(extract_answer(comp), "(7 - 3) * 10")
         self.assertEqual(score_completion(comp, [3, 7, 10], 40).reward, 1.0)
 
